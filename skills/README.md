@@ -14,6 +14,7 @@ Each folder is a `/team:<name>` command. With a local install, type `/team-<name
 | [`clean`](clean/SKILL.md) | both | maintainer | `team/<ID>`, `docs/team/features/<ID>/tasks.md`, `docs/team/debt.md` |
 | [`commit`](commit/SKILL.md) | both | dev, maintainer | `team/<ID>-…` |
 | [`design`](design/SKILL.md) | both | designer | `docs/team/features/<ID>/design.md`, `questions.md` |
+| [`direct`](direct/SKILL.md) | both | team-leader | `team/<ID>`, `intake.md`, `tasks.md` |
 | [`feedback`](feedback/SKILL.md) | both | team-leader | — |
 | [`handbook`](handbook/SKILL.md) | Claude | every role (preloaded) | — |
 | [`intake`](intake/SKILL.md) | both | team-leader | — |

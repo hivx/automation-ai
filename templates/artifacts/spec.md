@@ -15,6 +15,11 @@ Approved-by:
 - Not included: <the biggest non-goal>
 - Team additions (not built unless you pick them): <… or none>
 
+## Current → New
+<!-- Change request only (a delta spec, 2–4 lines); every unchanged section below is one line: inherits <original ID>. Otherwise delete this block. -->
+- Today: <what exists; pointer to the original spec and section>
+- New: <what will be true>
+
 ## Goal
 <why we do it; value for whom>
 
@@ -41,6 +46,7 @@ Approved-by:
 | ID | Criterion (measurable) | From | How to check |
 |---|---|---|---|
 | AC-1 | <...> | "<request words>" | <command or step with output> |
+<!-- Change request: at least one row "must not change: <behavior>" | "<original AC>" | <test or step>. -->
 
 ## Assumptions decided by the team
 - <assumption> — because <reason>; if wrong, <how to fix>
@@ -54,4 +60,4 @@ Approved-by:
 - [ ] CI green
 
 ## Amendment <n> (<YYYY-MM-DD>)
-<only with --amend, in this file (never a separate addendum file): what changed; criteria marked [changed]>
+<only with --amend, ≤ 5 lines: what, why, affected artifacts. Criteria are rewritten in place and marked [changed A<n>]; git keeps the old text>

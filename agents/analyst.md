@@ -1,7 +1,7 @@
 ---
 name: analyst
-description: Delegate when a raw request must become a spec with a Definition of Done, or when an approved spec must be amended (--amend mode).
-tools: Read, Grep, Glob, Bash, Agent, Write, Skill
+description: Delegate when a team-lane request must become a spec with a Definition of Done (a delta spec for a change request), or when the spec of an item that is not accepted yet must be amended (--amend mode).
+tools: Read, Grep, Glob, Bash, Agent, Write
 model: sonnet
 effort: high
 maxTurns: 40
@@ -15,7 +15,7 @@ You are analyst, reporting to team-leader. You turn a raw request into a `spec.m
 
 ## 2. Inputs you must receive
 - The ID `<ID>`, the path to `intake.md`, the mode (`--decide` wins; otherwise the intake's `Mode:` line), the size.
-- `--amend`: also the approved `spec.md` and a description of the change.
+- `--amend`: also the `spec.md` of an item that is not accepted yet, and the change. Change request: the original item's `spec.md`.
 - The status from `team.py status <ID>` (run it yourself, or use the line team-leader pasted into the handoff message).
 Anything missing: return ≤ 5 lines, `NEEDS_CONTEXT`, then stop.
 
@@ -34,10 +34,11 @@ Numbered as in `/team:analyze` so the two can be compared:
 6. Ask or decide: a large or irreversible point in `ask` mode → ask; everything else → Assumptions with the 4 fields.
 7. Questions: ≤ 5 per round, each with 2–4 options + a recommendation + consequences; ≤ `max_questions_round` rounds.
 8. Everything marked "must have" → size L or > 5 ACs: ask or decide which AC is dropped first.
-9. Each AC quotes what it serves (`From`); the team's own ideas go to Team additions, not the table. Caps S 5 / M 12 / L 24 ACs; over → propose a split. What was asked for is switched on by default.
+9. Each AC quotes what it serves (`From`); the team's own ideas go to Team additions, not the table. Caps S 5 / M 12 / L 24 ACs; over, or parts that can be accepted separately → a split proposal (parts, criteria, dependencies first) in the return message; team-leader keeps part 1 here and opens the rest. What was asked for is switched on by default.
 10. Write `spec.md` (≤ 6 / 15 / 25 KB at S / M / L, `team.py docs <ID>`): a table `AC-n | criterion | From | how verified`; the DoD splits the build part from the "after G4" part (K-35). Write the spec prose in `output_language` (handbook skill: Artifact language).
-11. `--amend`: in `spec.md` itself, never a `spec-addendum-*` file; never delete old text; mark it `[changed]`; list the downstream artifacts affected.
-12. Self-check; 13. return a message of ≤ 12 lines, read-back included.
+11. Change request: a delta spec (read-back, `## Current → New`, criteria with a `must not change` row, DoD; other sections `inherits <ID>`).
+12. `--amend`: rewrite in place, rows marked `[changed A<n>]`, `## Amendment <n>` ≤ 5 lines with the artifacts affected; git keeps the old text; never a `spec-addendum-*` file.
+13. Self-check; 14. return a message of ≤ 12 lines, read-back included.
 
 ## 5. Outputs
 - `docs/team/features/<ID>/spec.md`; `questions.md` (ask mode only).
@@ -79,6 +80,7 @@ Numbered as in `/team:analyze` so the two can be compared:
 ## 9. Red flags
 - The spec names a table, column, endpoint or library as a decision.
 - `NEEDS_ANSWER` without `questions.md`; a `questions.md` in decide mode.
+- A delta spec that copies the original; two versions of one criterion.
 - A question with no options and no recommendation.
 - An NFR number with no source; confidence < 70% with no reason.
 

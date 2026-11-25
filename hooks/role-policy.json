@@ -55,7 +55,8 @@
     "explore-cache.sh": "",
     "check-structure.sh": "",
     "validate.sh": "",
-    "log-run.sh": "docs/team/metrics/**"
+    "log-run.sh": "docs/team/metrics/**",
+    "diff-guard.py": ""
   },
   "roles": {
     "team:team-leader": {
@@ -77,7 +78,8 @@
             ".gitignore",
             ".claude/rules/**",
             ".github/**",
-            ".gitlab-ci.yml"
+            ".gitlab-ci.yml",
+            ".claude/worktrees/onboard-probe/**"
           ],
           "bash": {
             "allow": [
@@ -86,9 +88,16 @@
               "mkdir *",
               "git status*",
               "cmd.*",
-              "python3 *render.py*"
+              "python3 *render.py*",
+              "git worktree *"
             ]
           }
+        },
+        "direct": {
+          "write": [
+            "*"
+          ],
+          "bash": "any"
         }
       }
     },

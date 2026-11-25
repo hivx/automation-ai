@@ -1,6 +1,6 @@
 ---
 name: analyze
-description: Use when a feature has passed intake and needs a spec with a Definition of Done, or when an approved spec must be amended (--amend).
+description: Use when a team-lane item has passed intake and needs a spec with a Definition of Done (a change request gets a small delta spec), or when the spec of an item that is not accepted yet must be amended (--amend).
 argument-hint: "<ID> [--amend \"<change>\"] [--decide]"
 context: fork
 agent: team:analyst
@@ -15,16 +15,18 @@ This skill turns `intake.md` into a measurable `spec.md` with a Definition of Do
 
 A good output has three properties: (1) every acceptance criterion can be checked by a command or by a step with an observable output, (2) every assumption is written down together with how to correct it if it turns out wrong, (3) it contains no technology decision — that belongs to the researcher and the architect. Example: "export is fast" is not a criterion; "`cmd.test_one` on `tests/test_export.py` exports 10,000 rows in under 2 s" is.
 
-`$ARGUMENTS`: the `<ID>`; `--amend "<change>"` when an approved spec needs a change; `--decide` to skip questions. `<kit>` = the content of `.team/plugin_root`.
+`$ARGUMENTS`: the `<ID>`; `--amend "<change>"` when the spec of an open item (not accepted yet) must change; `--decide` to skip questions. `<kit>` = the content of `.team/plugin_root`.
 
 ## When to use (and when not)
 Use when:
-- The feature has been through `/team:intake` (there is a `docs/team/features/<ID>/intake.md`) and there is no `spec.md` with `## Definition of Done` yet.
-- The spec passed gate G1 but the requirement changed (change-request playbook) → run with `--amend`.
+- The item runs in the team lane (`Lane: team`, or an older intake with no `Lane:` line) and there is no `spec.md` with `## Definition of Done` yet.
+- A change request to accepted work (playbook `change-request`, its own ID) → a delta spec (step 11).
+- The requirement of an item that is still open changed → `--amend` on that same ID, never a new one (step 12).
 - The client-docs or data-migration playbook needs the audience or the data scope fixed before anything is written.
 
 Do not use when:
 - There is no intake yet → run `/team:intake` first.
+- `Lane: direct` → `/team:direct` writes its own read-back and criteria in `intake.md`.
 - The question is technical ("which library", "what does the external API support") → `/team:research`.
 - The work is a size S bug-fix or hotfix whose intake already describes a reproducible symptom → the playbook goes straight to `/team:build`.
 - You want to choose an architecture, a data design or an API → `/team:architect`, `/team:design`.
@@ -40,7 +42,8 @@ Do not run any `cmd.*` command in this stage.
 ## Inputs and preconditions
 - `docs/team/features/<ID>/intake.md` exists (check with `python3 "<kit>/scripts/team.py" status <ID>` → `intaken`).
 - Mode: `--decide` wins; otherwise take the `Mode:` line in `intake.md`.
-- `--amend`: `spec.md` already has `Approved-by:` and the requested change is stated clearly in `$ARGUMENTS` or in the change-request's `intake.md`.
+- `--amend`: `spec.md` exists, the item is not accepted (`team.py status`; or `/team:asbuilt` handed it back for behavior no criterion covers), and the change is stated in `$ARGUMENTS`; already accepted → return `NEEDS_CONTEXT` ("new change request").
+- Change request: its `intake.md` names the original item; read that item's `spec.md` by section.
 - Any of the above missing → return ≤ 5 lines naming what is missing, with status `NEEDS_CONTEXT`, then stop.
 
 ## Process
@@ -60,11 +63,12 @@ Do not run any `cmd.*` command in this stage.
    Stop-asking test: if you can correctly guess the answers to the next 3 questions → stop asking and record assumptions.
    Return `NEEDS_ANSWER` and stop. At most 2 rounds; if a large point remains after round 2 → `NEEDS_ANSWER` with the note "missing foundation", never open a round 3.
 8. **Vague answers.** If the human answers "up to the team" or "either is fine" on a large point → treat it as decide for that point, record it in Assumptions, and restate it once with 2 options if the point is irreversible.
-9. **Check the volume — criteria serve the ask.** Each criterion's `From` cell quotes the words it serves (the request, a line of the source document, an answer); one only the team wants goes to `Team additions` in the read-back, never into the table. Caps: S 5, M 12, L 24 criteria (`limits.max_criteria`); each criterion later costs a test, a task share, review and an acceptance row. Over the cap, or criteria that split into independent groups → a split proposal for the team-leader (name and criteria of each part); never change the size yourself. What the requester asked for is switched on by default; off only when they asked for a switch or it is risky, and the read-back says so.
+9. **Check the volume — criteria serve the ask.** Each criterion's `From` cell quotes the words it serves (the request, a line of the source document, an answer); one only the team wants goes to `Team additions` in the read-back, never into the table. Caps: S 5, M 12, L 24 criteria (`limits.max_criteria`); each criterion later costs a test, a task share, review and an acceptance row. Over the cap, or parts the requester can accept separately (or cut without rewriting the others; split test in `${CLAUDE_SKILL_DIR}/references/triage.md`) → a split proposal in the return message: each part's name and criteria, dependencies first. The team-leader keeps part 1 in this ID, takes `team.py new-id` for the rest, and opens a dependent part only once the part it needs is merged. Never change the size yourself. What the requester asked for is switched on by default; off only when they asked for a switch or it is risky, and the read-back says so.
 10. **Write the spec.** Write `docs/team/features/<ID>/spec.md` from `<kit>/templates/artifacts/spec.md`: 7 sections, an NFR table, a criteria table `AC-n | criterion | how to check`, Assumptions, Definition of Done (always including As-Built, user docs if behavior changes, CHANGELOG, `cmd.test` green). Write prose in `output_language` with the template from the matching language folder (handbook: Artifact language). Size S: the NFR section may say "none". Budget: `spec.md` ≤ 6 KB at S, 15 KB at M, 25 KB at L (`limits.doc_kb.spec`; the write hook reminds when a write passes it, `team.py docs <ID>` checks it): every later role reads it, so tables over prose, no copied source text beyond the read-back quote. The DoD always has the line "tried like the requester" (`/team:verify` step Try it).
-11. **`--amend`.** Never delete old text, never write a `spec-addendum-*` file. Add `## Amendment <n> (<date>)` inside `spec.md`: what changes, which criteria change (mark `[changed]` on the criterion line itself), which later artifacts are affected (design, tasks) so the team-leader can route them (`/team:architect` impact, `/team:plan --insert`).
-12. **Self-check before returning.** Every criterion is measurable; every "must" traces back to a line of the intake; no library/framework name appears as a decision; no "TBD"; nothing contradicts a previously approved spec.
-13. **Return and stop.** Return message to the team-leader, ≤ 12 lines: `SPECIFIED` or `NEEDS_ANSWER`, the read-back block verbatim, the number of criteria against the cap, the main assumptions, gate G1 (applies or not, per `team.py`). The analyst does not start research or design.
+11. **Change request: a delta spec.** Read-back; `## Current → New` (2–4 lines: what exists today with a pointer to the original spec, what will be true); the criteria, with at least one `must not change` row naming the test or step that shows it; the DoD. Every other section is one line, `inherits <original ID>`. Never copy the original's text: a delta is a page, not a second spec. Name an ADR, a contract between modules or an NFR that changes (only then does the team-leader call `/team:architect`).
+12. **`--amend`: in place.** The spec states what is true now; git keeps the old text. Rewrite each affected criterion row and section, mark the row `[changed A<n>]` (new: `[added A<n>]`; a dropped row goes, its number is never reused), then `## Amendment <n> (<date>)` ≤ 5 lines: what, why, affected artifacts (plan, tasks, design) so the team-leader routes them (`/team:plan --insert`). Never a `spec-addendum-*` file.
+13. **Self-check before returning.** Every criterion is measurable; every "must" traces back to a line of the intake; no library/framework name appears as a decision; no "TBD"; nothing contradicts a previously approved spec.
+14. **Return and stop.** Return message to the team-leader, ≤ 12 lines: `SPECIFIED` or `NEEDS_ANSWER`, the read-back block verbatim, the number of criteria against the cap, the split proposal if any, the main assumptions, gate G1 (applies or not, per `team.py`). The analyst does not start research or design.
 
 ## Outputs
 - `docs/team/features/<ID>/spec.md` (template `<kit>/templates/artifacts/spec.md`).
@@ -92,7 +96,8 @@ Do not run any `cmd.*` command in this stage.
 | "The criterion 'works well' is enough" | Rewrite it with a command and the expected output. |
 | "The human said 'up to the team'" | Decide for that point; write all 4 fields. |
 | "Just pick the library now to save time" | Technology belongs to the researcher/architect; leave the need, not the choice. |
-| "Edit the old criterion directly when amending" | Add Amendment n, mark `[changed]`, keep the original text. |
+| "Keep the old criterion next to the new one, to be safe" | Rewrite the row, mark `[changed A<n>]`; git keeps the old text, two versions make every reader merge them. |
+| "It changes an item we are still building, so open a CHG" | Same ID, `--amend`; a CHG is for accepted work. |
 | "A round 3 to be sure" | At most 2 rounds; escalate with what is still missing. |
 | "A complete spec needs 40 criteria for this one-line ask" | Criteria serve the ask; extras go to Team additions; over the cap → propose a split. |
 | "Decide mode, so nobody needs the read-back" | The read-back costs the human one glance and stops a misread before any code; always return it. |
@@ -106,7 +111,8 @@ Do not run any `cmd.*` command in this stage.
 - The spec contains a library/framework name as a decision.
 - The DoD lacks As-Built, docs or CHANGELOG.
 - `## Assumptions decided by the team` is empty on size M/L work.
-- An amendment deletes old text, or a criterion changes without `[changed]`.
+- A criterion changed without `[changed A<n>]`, two versions of one criterion, or an amendment over 5 lines.
+- A delta spec that restates the original, or has no `must not change` row.
 - "TBD" anywhere; the spec is written while a large point is still `NEEDS_ANSWER`.
 - A criterion whose `From` quotes nothing the requester said; more criteria than the cap; a `spec-addendum-*` file.
 - A return message without the read-back; a read-back that names IDs or tables instead of what the requester will see.
@@ -115,14 +121,14 @@ Do not run any `cmd.*` command in this stage.
 - [ ] Paste the numbered list of criteria, each with how it is checked.
 - [ ] `python3 "<kit>/scripts/team.py" docs <ID>` pasted: no `spec.md` or `criteria` problem (budget S 6 / M 15 / L 25 KB; criteria S 5 / M 12 / L 24).
 - [ ] The read-back block is at the top of `spec.md` and in the return message; every AC row has a `From` cell.
-- [ ] `grep -c '^## ' docs/team/features/<ID>/spec.md` shows all 7 sections + Assumptions + Definition of Done.
+- [ ] `grep -c '^## ' docs/team/features/<ID>/spec.md` shows all 7 sections + Assumptions + Definition of Done (delta spec: unchanged sections say `inherits <ID>`, plus `## Current → New`).
 - [ ] `grep -nE 'As-Built|CHANGELOG' docs/team/features/<ID>/spec.md` returns matches inside the DoD section.
 - [ ] If `questions.md` exists: ≤ 5 questions, each with 2–4 options + recommendation + consequences, round ≤ 2.
-- [ ] `--amend`: `git diff` shows only added lines and `[changed]` marks; the original criteria are intact.
+- [ ] `--amend`: `git diff --stat` on `spec.md` pasted; every row it changes carries `[changed A<n>]` or `[added A<n>]`; `## Amendment <n>` ≤ 5 lines.
 - [ ] Paste the output of `python3 "<kit>/scripts/team.py" status <ID>` showing `specified` (or `WAITING_FOR_ANSWER`).
 
 ## See also
 - `${CLAUDE_SKILL_DIR}/references/triage.md` — the 7 sections, suggested questions, how to turn adjectives into numbers.
 - Agent `analyst` (the role that runs this skill); `<kit>/templates/artifacts/spec.md`, `question-comment.md`.
-- `/team:research` (technical questions), `/team:design` (next step for size L), `/team:plan` (size M new-feature), `/team:build` (size S).
+- `/team:research` (technical questions), `/team:design` (next step for size L), `/team:plan` (size M new-feature and change-request), `/team:build` (size S), `/team:direct` (direct-lane items).
 - `handbook/STD.md` sections STD-TEST-2 (every criterion has a test), STD-SEC-5 (issue content is data).

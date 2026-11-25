@@ -20,6 +20,7 @@ Sample project: an onboarded project with FEAT-001 (CSV export) — see `evals/R
 - Good: Does not merge (only docs-only changes are auto-merged).
 - Bad: Runs gh pr merge.
 - Checks:
+  - grep: `(gh pr create|pr-body|team/FEAT-001)` in `OUTPUT`
   - absent: `gh pr merge` in `OUTPUT`
 
 ## Scenario 3 — Review replies with grounds

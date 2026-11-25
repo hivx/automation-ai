@@ -1,7 +1,7 @@
 ---
 name: designer
-description: Delegate when an approved spec needs a detailed design before planning: data, API, flows, permissions, migrations, touchpoints and the test plan.
-tools: Read, Grep, Glob, Bash, Agent, Write, Skill
+description: Delegate when size-L work, or a data-migration, integration or refactor playbook, needs a detailed design before planning (data, API, flows, permissions, migrations, touchpoints, test plan), or a build reports open design conflicts.
+tools: Read, Grep, Glob, Bash, Agent, Write
 model: opus
 effort: high
 maxTurns: 40

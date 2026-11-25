@@ -12,7 +12,7 @@
 - STD-NAME-1 (2) Name files according to `naming.file`.
 - STD-NAME-2 (2) Name classes/types, functions and constants according to `naming.class`, `naming.function`, `naming.constant`.
 - STD-NAME-3 (3) Name test files according to `naming.test_file`.
-- STD-NAME-4 (3) Name branches `team/<ID>-<slug>`.
+- STD-NAME-4 (3) Name the item's branch `team/<ID>`, optionally with a suffix (`-<slug>`, `-task-N`, `-fix-K`).
 - STD-NAME-5 (3) Write commit messages as `type(scope): description (<ID>)`.
 - STD-NAME-6 (2) Use names that state the business meaning; no abbreviations outside `docs/team/glossary.md`.
 - STD-NAME-7 (2) Keep one naming convention within a module; do not mix two conventions.
@@ -22,7 +22,7 @@
 - STD-STYLE-4 (2) Follow the existing style of the file being edited; no mass style changes in a feature PR.
 - STD-STYLE-5 (2) Leave no dead code, commented-out code or debug logging in the diff.
 - STD-STYLE-7 (2) Do not disable a lint/typecheck rule in place without a reason written right next to it.
-- STD-DESIGN-1 (2) Edit only within the task's touchpoints; if an edit outside them is needed, stop and report `DESIGN_CONFLICT`.
+- STD-DESIGN-1 (2) Edit only within the task's touchpoints; if an edit outside them is needed, stop and report `DESIGN_CONFLICT` (bug-fix: the touchpoints follow the proven cause when no contract, schema or ADR changes).
 - STD-DESIGN-2 (2) Follow the approved architecture and ADRs; changing the architecture requires a new ADR.
 - STD-DESIGN-3 (2) Keep public API contracts backward compatible; a breaking change needs a new version and a migration guide.
 - STD-DESIGN-4 (2) Reuse existing logic instead of duplicating it.
@@ -31,7 +31,7 @@
 - STD-DESIGN-7 (2) Read environment-dependent values from configuration; do not hard-code them.
 - STD-TEST-1 (2) Write a failing test before changing code (mandatory for bug fixes) and paste the red output.
 - STD-TEST-2 (2) Cover every acceptance criterion with at least one automated test or one check step that has output.
-- STD-TEST-3 (3) Run `cmd.test_one` for changed tests before finishing a task and `cmd.test` before merging.
+- STD-TEST-3 (3) Run `cmd.test_one` for changed tests before finishing a task and the full `cmd.test` once per round or item, before the branch reaches the base; green is the summary line (N > 0 ran, 0 failures), not the exit code.
 - STD-TEST-4 (3) Do not use skip, xfail or only to get green — a violation is a blocker.
 - STD-TEST-5 (2) Do not change an assertion to match wrong behavior; change a test only when the spec changes.
 - STD-TEST-6 (2) Write tests that are independent and repeatable: no dependence on run order, wall-clock time or external networks.
@@ -66,8 +66,8 @@
 - STD-DOC-7 (2) Describe the inputs, outputs and errors of every public API.
 - STD-SEC-1 (3) Do not commit secrets and do not touch `protected_paths`.
 - STD-SEC-2 (3) Do not read `.env*` files or secret files; use the environment variables provided.
-- STD-SEC-3 (2) Parameterize or escape every query and command built from external data.
-- STD-SEC-4 (2) Check authentication and authorization server-side for every operation on protected data.
+- STD-SEC-3 (2) Parameterize or escape every query and command built from external data, model output included.
+- STD-SEC-4 (2) Check authentication and authorization server-side, on the specific record, for every operation on protected data; in code, never in a prompt.
 - STD-SEC-6 (2) Do not write passwords, tokens or personal data into logs, artifacts or the journal.
 - STD-SEC-7 (2) Encrypt sensitive data in transit and at rest as the spec requires.
 - STD-DEP-1 (2) Record the reason for every new dependency in the design or PR (license, maintenance, size).
@@ -108,4 +108,5 @@ One line per finding:
 `severity | STD | file:line | description | fix`
 - `severity` ∈ `blocker` (blocks the merge), `major` (must be fixed in this task), `minor`. `major` only for: a criterion not met or wrong behavior; a test that cannot fail, or a skip; a security or data-loss risk; a broken contract; an edit outside the touchpoints; an edge case or error path the criteria or design name, left untested. Any other missing edge, a surviving hand-made mutant, naming, structure or style is `minor` and never blocks.
 - List only blockers and majors. Fold every minor into one final line: `minor | — | — | <n> small points: ... | dev's call`.
+- Before reporting, rule the finding out against the callers, guards and tests that reach the code; ruled out → drop it, cannot confirm → "not verifiable from the diff", already in the base → `deferred`.
 - Each finding has exactly one STD code; without a code it is not a finding.

@@ -15,6 +15,11 @@ Approved-by:
 - Không gồm: <phần ngoài phạm vi lớn nhất>
 - Đội đề xuất thêm (chỉ làm khi anh/chị chọn): <… hoặc không có>
 
+## Current → New
+<!-- Chỉ cho change-request (spec phần thay đổi, 2–4 dòng); mục nào không đổi thì ghi một dòng: inherits <ID gốc>. Không phải change-request thì xóa khối này. -->
+- Hiện tại: <đang có gì; trỏ tới spec gốc và mục>
+- Mới: <điều sẽ đúng sau thay đổi>
+
 ## Mục tiêu
 <vì sao làm; giá trị cho ai>
 
@@ -41,6 +46,7 @@ Approved-by:
 | Mã | Tiêu chí (đo được) | Từ | Cách kiểm |
 |---|---|---|---|
 | AC-1 | <...> | "<lời yêu cầu>" | <lệnh hoặc bước có đầu ra> |
+<!-- Change-request: ít nhất một dòng "không được đổi: <hành vi>" | "<AC gốc>" | <test hoặc bước>. -->
 
 ## Assumptions decided by the team
 - <giả định> — vì <lý do>; sai thì <cách sửa>
@@ -54,4 +60,4 @@ Approved-by:
 - [ ] CI xanh
 
 ## Amendment <n> (<YYYY-MM-DD>)
-<chỉ khi --amend, ngay trong file này (không bao giờ tách file addendum): thay đổi gì; tiêu chí đánh dấu [changed]>
+<chỉ khi --amend, ≤ 5 dòng: đổi gì, vì sao, artifact nào bị ảnh hưởng. Tiêu chí được viết lại tại chỗ và đánh dấu [changed A<n>]; bản cũ nằm trong git>

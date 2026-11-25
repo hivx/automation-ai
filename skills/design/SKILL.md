@@ -1,6 +1,6 @@
 ---
 name: design
-description: Use when an approved spec needs a detailed design (data, API, flow, permissions, migration, touchpoints, test plan) before planning, or when a refactor needs a short design proving behavior does not change.
+description: Use when size-L work, or a data-migration, integration or refactor playbook, needs a detailed design (data, API, flow, permissions, migration, touchpoints, test plan) before planning, or when a build stopped on a design conflict.
 argument-hint: "<ID> [--short]"
 context: fork
 agent: team:designer
@@ -26,7 +26,8 @@ Use when:
 
 Do not use when:
 - Size S: the criteria in the spec are enough for one task → `/team:build` directly.
-- Size M new-feature: the tech-lead writes `## Design` in `plan.md` (ADJ-43) → `/team:plan`.
+- Size M new-feature or change-request: the tech-lead writes `## Design` in `plan.md` (ADJ-43) → `/team:plan`.
+- `Lane: direct`: the session that builds it writes `## Approach` in `intake.md` → `/team:direct`.
 - A multi-module structural decision or a new NFR is needed → `/team:architect` first.
 - The question is a business rule → `NEEDS_ANSWER` back to team-leader; never guess it in the design.
 

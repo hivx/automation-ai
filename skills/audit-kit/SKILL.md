@@ -1,6 +1,6 @@
 ---
 name: audit-kit
-description: Use when the `team` kit running in this project needs an audit of itself: a hook that can be bypassed, permissions broader than the contract, contradictory instructions, mismatched names, unused skills, or agents hitting their turn limit.
+description: Use when the `team` kit running in this project needs an audit of itself (a hook that can be bypassed, permissions broader than the contract, contradictory instructions, mismatched names, unused skills, agents hitting their turn limit).
 argument-hint: "[--since <YYYY-MM-DD>]"
 context: fork
 agent: team:coach
@@ -63,7 +63,7 @@ Do not use when:
   File: docs/team/kit-issues.md (14 static checks; 3 metric checks: 2 run, 1 skipped — no skill data)
   Major: A-01 role-policy allows `uniq IN OUT` (teamlib.py:398, new); A-02 clean-sweep missing cmd.* in --allowedTools (known K-06)
   Minor: A-03 skill `foo` description is 540 chars; A-04 coach write list differs across three places (known K-43); A-05 docs mention a skill command with no folder under skills/
-  Scope: 13 agents, 26 skills, 2 temp skills, 9 hooks
+  Scope: 13 agents, 27 skills, 2 temp skills, 9 hooks
   Human action: report A-01, A-05 to the automation-ai repo
   ```
 

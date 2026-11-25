@@ -16,3 +16,5 @@ __pycache__/
 
 # Kết quả chạy eval
 evals/**/out/
+
+agent-skills/

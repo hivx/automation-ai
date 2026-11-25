@@ -187,6 +187,16 @@ check "role: onboard cp from kit/templates allowed" 0 role-policy.sh "$(b "cp $K
 check "role: onboard cp from elsewhere blocked (K-26)" 2 role-policy.sh "$(b 'cp /etc/passwd docs/x' team:team-leader)"
 lane "" idle
 check "role: outside onboard cp from kit blocked" 2 role-policy.sh "$(b "cp $KIT/templates/project/gitignore.tmpl .gitignore.new" team:team-leader)"
+# direct lane (ADJ-44): the main session writes code only while its position is `direct`; protect.sh does not relax
+check "role: team-leader writes src outside direct blocked" 2 role-policy.sh "$(rw Edit "$P/.claude/worktrees/FEAT-009/src/a.py" team:team-leader)"
+check "role: team-leader commits outside direct blocked" 2 role-policy.sh "$(b 'git commit -m x' team:team-leader)"
+lane FEAT-009 direct
+check "role: direct: team-leader writes src in the item worktree" 0 role-policy.sh "$(rw Edit "$P/.claude/worktrees/FEAT-009/src/a.py" team:team-leader)"
+check "role: direct: team-leader runs the test command" 0 role-policy.sh "$(b 'pytest -q tests/test_x.py' team:team-leader)"
+check "role: direct: team-leader commits in the worktree" 0 role-policy.sh "$(b 'git -C .claude/worktrees/FEAT-009 commit -m x' team:team-leader)"
+check "role: direct: team-leader calls reviewer" 0 role-policy.sh "$(ag team:reviewer team:team-leader)"
+check "protect: direct: .env still blocked" 2 protect.sh "$(w Edit "$P/.env")"
+lane "" idle
 # audit-kit round 2 (K-75): env prefixes, abbreviated long options, cd before redirection, malformed input blocks
 check "role: coach GIT_EXTERNAL_DIFF= blocked"    2 role-policy.sh "$(b 'GIT_EXTERNAL_DIFF=x git diff' team:coach)"
 check "role: coach BASH_ENV= kit script blocked"   2 role-policy.sh "$(b "BASH_ENV=docs/team/retro/x.sh bash $KIT/scripts/check-structure.sh" team:coach)"
@@ -252,6 +262,16 @@ else failn=$((failn + 1)); echo "FAIL session-start: created .team/ in a foreign
 rm -f "$P/.team/plugin_root"; ss "$P" >/dev/null
 if [[ $(cat "$P/.team/plugin_root" 2>/dev/null) == "$KIT" ]]; then pass=$((pass + 1)); echo "ok   session-start: plugin_root refreshed in a team project";
 else failn=$((failn + 1)); echo "FAIL session-start: plugin_root not written in a team project"; fi
+# two routers in one session: warn when a plugin that routes work like `team` is enabled, not when the project switched it off
+mkdir -p "$T/home/.claude" "$P/.claude"; echo '{"enabledPlugins":{"superpowers@x":true,"pyright-lsp@x":true}}' > "$T/home/.claude/settings.json"
+out="$(HOME="$T/home" ss "$P")"
+if [[ $out == *"two process routers"*"superpowers@x"* && $out != *"pyright-lsp@x"* ]]; then pass=$((pass + 1)); echo "ok   session-start: warns about a second process router";
+else failn=$((failn + 1)); echo "FAIL session-start: no warning about a second router — ${out:0:300}"; fi
+echo '{"enabledPlugins":{"superpowers@x":false}}' > "$P/.claude/settings.local.json"
+out="$(HOME="$T/home" ss "$P")"
+if [[ $out != *"two process routers"* ]]; then pass=$((pass + 1)); echo "ok   session-start: a project-level false silences the router warning";
+else failn=$((failn + 1)); echo "FAIL session-start: warns although the project switched the router off"; fi
+rm -f "$P/.claude/settings.local.json"
 
 check "role-policy: team-leader K=\$(cat .team/plugin_root); team.py status is read-only" 0 role-policy.sh "$(b 'K=$(cat .team/plugin_root); python3 "$K/scripts/team.py" status' team:team-leader)"
 check "role-policy: team-leader git reflog is read-only" 0 role-policy.sh "$(b 'git reflog -5' team:team-leader)"
@@ -284,5 +304,21 @@ jq 'del(.enforcement)' .team/config.json > .team/c.tmp && mv .team/c.tmp .team/c
 check "no enforcement key = warn: push origin main runs" 0 check-git.sh "$(b 'git push origin main')"
 jq '.enforcement = "block"' .team/config.json > .team/c.tmp && mv .team/c.tmp .team/config.json
 
+# read-back.sh (ADJ-44): saving a direct item's intake.md shows its Read-back to the human, once per text
+rb() { jq -nc --arg f "$1" --arg cwd "$P" '{hook_event_name:"PostToolUse", tool_name:"Write", cwd:$cwd, session_id:"t-sess", tool_input:{file_path:$f}}' | CLAUDE_PROJECT_DIR="$P" bash "$KIT/scripts/read-back.sh"; }
+ri() { mkdir -p "$P/docs/team/features/$1"; printf -- "# Intake $1 — x\n- Playbook: new-feature\n- Size: S\n- Lane: $2\n\n## Read-back\n<!-- hint -->\n$3\n\n## Criteria\n- AC-1 x\n" > "$P/docs/team/features/$1/intake.md"; }
+rbx() { local d=$1 want=$2 got; got="$(rb "$P/$3" | jq -r '.systemMessage // ""' 2>/dev/null)"
+  if { [[ $want == none && -z $got ]] || [[ $want != none && $got == *"$want"* && $got != *hint* && $got != *AC-1* ]]; }; then pass=$((pass + 1)); echo "ok   $d";
+  else failn=$((failn + 1)); echo "FAIL $d: want '$want' got '${got:0:160}'"; fi; }
+ri FEAT-081 direct '- You asked: "a total"'
+rbx "read-back: shown to the human"            'You asked: "a total"' docs/team/features/FEAT-081/intake.md
+rbx "read-back: the same text is not repeated" none docs/team/features/FEAT-081/intake.md
+ri FEAT-081 direct '- You asked: "a grand total"'
+rbx "read-back: a changed text is shown again" 'a grand total' docs/team/features/FEAT-081/intake.md
+ri FEAT-082 direct '- You asked: "<the request, quoted>"'
+rbx "read-back: template placeholders are not shown" none docs/team/features/FEAT-082/intake.md
+ri FEAT-083 team '- You asked: "x"'
+rbx "read-back: team lane shows nothing here"  none docs/team/features/FEAT-083/intake.md
+rbx "read-back: other files show nothing"      none src/a.py
 echo "test_hooks: $pass passed, $failn failed"
 (( failn == 0 ))

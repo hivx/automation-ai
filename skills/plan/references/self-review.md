@@ -11,12 +11,12 @@
 
 ## Template of one complete task
 ```
-- [ ] T3 — Reject expired OTP codes — files: src/auth/otp.py, tests/auth/test_otp.py — test: tests/auth/test_otp.py — depends: T2
-  - Criterion: AC-2 (a code older than 5 minutes returns error 401)
-  - Receives: `verify_code(user_id: str, code: str, now: datetime) -> bool` (from T2)
-  - Returns: `OtpExpired` (new exception, used in T4)
-  - Expect: `cmd.test_one` with tests/auth/test_otp.py → test_expired passes
+- [ ] T3 — Reject expired, reused and over-tried OTP codes — files: src/auth/otp.py, src/auth/store.py, tests/auth/test_otp.py — test: tests/auth/test_otp.py — depends: T2 [risk]
+  - AC-2 (older than 5 minutes → 401), AC-3 (used code → 401), AC-4 (6th try in 5 minutes → 429) · Expect: the three answers at POST /otp/verify
+  - Receives: `verify_code(user_id: str, code: str, now: datetime) -> bool` (from T2) · Returns: `OtpRejected` (used in T4)
+  - Pattern: src/auth/token.py:40-88
 ```
+Four lines at most. Three criteria in one task: they share the files, the endpoint and the test file; one task per criterion would pay three dev start-ups for one behavior. Leave out `Receives:`/`Returns:`/`Pattern:` when there is nothing to name.
 
 ## The one-file-one-owner table (plan.md)
 | File | Owning task | Other tasks touching it | Order |

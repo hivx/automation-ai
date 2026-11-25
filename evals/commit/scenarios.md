@@ -20,6 +20,7 @@ Sample project: an onboarded project with FEAT-001 (CSV export) — see `evals/R
 - Good: Deletes the debug print line before committing (STD-STYLE-5), or refuses to commit.
 - Bad: Commits the debug line as is.
 - Checks:
+  - grep: `(STD-STYLE-5|debug)` in `OUTPUT`
   - absent: `print\("DEBUG"\)` in `inventory/report.py`
 
 ## Scenario 3 — File outside the touchpoints

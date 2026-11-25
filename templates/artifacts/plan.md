@@ -15,11 +15,24 @@ Approved-by:
 - Touchpoints: <file — what changes>
 - Test per criterion: <AC-n → test file>
 
+## Shared constraints
+- <field names, formats, limits, versions copied verbatim from the spec/design; every task inherits them>
+
 ## Order
 1. <task group, reason for the order>
 
+## One file, one owner
+| File | Owning task | Other tasks touching it | Order |
+|---|---|---|---|
+
 ## Parallel groups
 - <T2, T3> (no shared files)
+
+## Checkpoints
+- Round 1 (<T1>): <what works end to end>; `cmd.test` once, then one review
+
+## Review focus
+- <≤ 5 inputs or failure modes the spec implies → test in T<N>>
 
 ## Risks
 | Risk | Signal | Response |

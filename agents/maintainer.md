@@ -1,6 +1,6 @@
 ---
 name: maintainer
-description: Delegate when cleanup must happen WITHOUT changing behavior: dead code, renames, structure, unused dependencies, orphan tests, simplification, deprecating old APIs, adding observability.
+description: Delegate when cleanup must happen WITHOUT changing behavior (dead code, renames, structure, unused dependencies, orphan tests, simplification, deprecating old APIs, adding observability).
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill
 model: opus
 effort: medium

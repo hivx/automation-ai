@@ -15,6 +15,8 @@
 | `acceptance.md` with verdict accepted | verified |
 | `asbuilt.md` + the Released mark | released |
 
+Direct lane (`Lane: direct` in `intake.md`): intaken → every slice ticked = built → `acceptance.md` accepted = verified; `/team:direct` is the next command until then. Accepted work whose code is in the main tree's branch shows as `DELIVERED`.
+
 An enabled gate that is not approved blocks every status after it.
 
 ## Who is waiting

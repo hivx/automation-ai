@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """measure-context.py — size of the text the kit puts into Claude's context (stdlib; tiktoken optional).
 
-Reports characters, words and tokens for three groups:
-  always    every agent body (frontmatter stripped) + skills/handbook + handbook/STD-short.md
-            + skills/using-team + templates/project/claude/rules/*.tmpl
-  feature   always + 4 discipline skills (analyze, plan, build, verify — SKILL.md bodies)
+Reports characters, words and tokens for four groups:
+  session   what every main session of a team project pays: the name and description of every skill and agent,
+            the team-leader body, skills/handbook + skills/using-team (preloaded), CLAUDE.md.tmpl, rules without `paths:`
+  all-roles SUM over every role, loaded by no single agent: every agent body (frontmatter stripped) + skills/handbook
+            + handbook/STD-short.md + skills/using-team + templates/project/claude/rules/*.tmpl. For comparing two
+            versions of the kit; named "always" up to 0.6.9 (docs/research/language-switch.md)
+  feature   all-roles + 4 discipline skills (analyze, plan, build, verify — SKILL.md bodies)
   repo      every tracked text file (md, sh, py, json, yml, tmpl, txt), excluding eval run outputs
 Tokens: if `tiktoken` is importable, a real BPE count with the named encoding (default o200k_base) —
 a PROXY for Claude's tokenizer, which is not public. Otherwise an estimate: ceil(utf8_bytes / 3.6),
@@ -33,6 +36,12 @@ def body(text):
     return text
 
 
+def listing(text):
+    """The name and description lines of a frontmatter: the part Claude Code lists in every session."""
+    head = text.split("\n---", 1)[0]
+    return "\n".join(m.group(0) for m in re.finditer(r"(?m)^(?:name|description):.*$", head))
+
+
 class Source:
     def __init__(self, root, ref=None):
         self.root, self.ref = root, ref
@@ -55,11 +64,18 @@ class Source:
 def groups(src):
     files = src.ls()
     pick = lambda pat: sorted(f for f in files if re.fullmatch(pat, f))
-    always = (pick(r"agents/[^/]+\.md") + ["skills/handbook/SKILL.md", "handbook/STD-short.md", "skills/using-team/SKILL.md"]
-              + pick(r"templates/project/claude/rules/[^/]+\.tmpl"))
-    feature = always + [f"skills/{n}/SKILL.md" for n in DISCIPLINE]
-    repo = [f for f in files if f.endswith(TEXT_EXT) and "/out/" not in f]
-    return {"always": always, "feature": feature, "repo": repo}
+    agents, rules = pick(r"agents/[^/]+\.md"), pick(r"templates/project/claude/rules/[^/]+\.tmpl")
+    raw = lambda paths: [(p, str) for p in paths]
+    bodies = lambda paths: [(p, body) for p in paths]
+    roles = (bodies(agents + ["skills/handbook/SKILL.md"]) + raw(["handbook/STD-short.md"])
+             + bodies(["skills/using-team/SKILL.md"]) + raw(rules))
+    session = ([(p, listing) for p in agents + pick(r"skills/[^/]+/SKILL\.md")]
+               + bodies(["agents/team-leader.md", "skills/handbook/SKILL.md", "skills/using-team/SKILL.md"])
+               + raw(["templates/project/CLAUDE.md.tmpl"])
+               + raw([p for p in rules if not re.search(r"(?m)^paths:", src.read(p) or "")]))
+    feature = roles + bodies([f"skills/{n}/SKILL.md" for n in DISCIPLINE])
+    repo = raw([f for f in files if f.endswith(TEXT_EXT) and "/out/" not in f])
+    return {"session": session, "all-roles": roles, "feature": feature, "repo": repo}
 
 
 def counter(encoding):
@@ -77,12 +93,11 @@ def measure(src, encoding):
     for g, paths in groups(src).items():
         chars = words = byts = tokens = 0
         n = 0
-        for p in paths:
+        for p, part in paths:
             t = src.read(p)
             if t is None:
                 continue
-            if g != "repo" and (p.startswith("agents/") or p.startswith("skills/")):
-                t = body(t)
+            t = part(t)
             n += 1
             chars += len(t)
             words += len(t.split())

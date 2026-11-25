@@ -3,10 +3,11 @@
 # Usage: scripts/install-local.sh [--force] [--dry-run] <project-dir>
 #   agents/  -> <project>/.claude/agents/
 #   skills/  -> <project>/.claude/skills/
-#   hooks/ scripts/ handbook/ profiles/ templates/ -> <project>/.claude/team-kit/
+#   hooks/ scripts/ handbook/ profiles/ templates/ workflows/ -> <project>/.claude/team-kit/
 #   writes <project>/.team/plugin_root = absolute path of .claude/team-kit
 #   merges hooks/hooks.json into <project>/.claude/settings.json (${CLAUDE_PROJECT_DIR}/.claude/team-kit/scripts/...)
-#   no plugin namespace: skills are renamed team-<name> (/team-status), agents drop the `team:` prefix
+#   no plugin namespace: skills are renamed team-<name> (/team-status), agents drop the `team:` prefix,
+#   `<kit>/skills/<name>` in their text becomes `<kit>/../skills/team-<name>`
 # Safe to rerun: identical files are skipped; differing files are NOT overwritten without --force.
 # Exit codes: 0 = done; 1 = some files skipped because they differ from the target; 64 = bad arguments.
 
@@ -15,7 +16,7 @@ set -euo pipefail
 FORCE=0
 DRY=0
 TARGET=""
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
 for arg in "$@"; do
   case "$arg" in
     --force) FORCE=1 ;;
@@ -66,7 +67,7 @@ STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 cp -R "$KIT/agents" "$KIT/skills" "$STAGE/"
 find "$STAGE/skills" -name SKILL.md -exec sed -i 's/^agent: team:/agent: /' {} +
 ROLES="team-leader|tech-lead|coach|analyst|researcher|architect|designer|dev|reviewer|qa|writer|maintainer|devops"
-find "$STAGE/skills" "$STAGE/agents" -name '*.md' -exec sed -i -E "s#/team:([a-z-]+)#/team-\\1#g; s#\\bteam:($ROLES)\\b#\\1#g" {} +
+find "$STAGE/skills" "$STAGE/agents" -name '*.md' -exec sed -i -E "s#/team:([a-z-]+)#/team-\\1#g; s#\\bteam:($ROLES)\\b#\\1#g; s#<kit>/skills/\\*#<kit>/../skills/team-*#g; s#<kit>/skills/([a-z<])#<kit>/../skills/team-\\1#g" {} +
 # Skills are renamed team-<name> so they do not clash with built-in commands (/status, /run, /verify, /feedback...).
 for d in "$STAGE/skills"/*/; do
   n="$(basename "$d")"; [[ $n == team-* ]] && continue
@@ -74,7 +75,7 @@ for d in "$STAGE/skills"/*/; do
 done
 copy_tree "$STAGE/agents" .claude/agents
 copy_tree "$STAGE/skills" .claude/skills
-for d in hooks scripts handbook profiles templates; do
+for d in hooks scripts handbook profiles templates workflows; do
   copy_tree "$d" ".claude/team-kit/$d"
 done
 

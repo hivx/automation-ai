@@ -1,6 +1,6 @@
 ---
 name: clean
-description: Use when a behavior-preserving cleanup of exactly one kind of debt is needed: dead code, naming, structure, unused dependencies, orphan tests, simplification, deprecating an old API, or adding logs/metrics.
+description: Use when a behavior-preserving cleanup of exactly one kind of debt is needed (dead code, naming, structure, unused dependencies, orphan tests, simplification, deprecating an old API, adding logs or metrics).
 argument-hint: "<dead-code|naming|structure|deps|tests|simplify|deprecate|observe> [<path>] [--decide]"
 context: fork
 agent: team:maintainer
@@ -30,7 +30,7 @@ Do not use when:
 - Two kinds at once → two runs, two PRs.
 
 ## Discover the stack first
-1. Read `.team/profile.json`: `cmd.test`, `cmd.test_one`, `cmd.lint`, `cmd.typecheck`, `cmd.build`, `cmd.install`, `naming.*`, `structure.*`, `test.skip_markers`, `protected_paths`.
+1. Read `.team/profile.json`: `cmd.test`, `cmd.test_one`, `cmd.lint`, `cmd.typecheck`, `cmd.build`, `cmd.install`, `naming.*`, `structure.*`, `protected_paths`.
 2. Read `.team/config.json`: `base_branch`.
 3. Read `docs/team/features/<ID>/design.md` (the "How to prove behavior is unchanged" section) and the debt item in `docs/team/debt.md`.
 
@@ -55,8 +55,8 @@ Do not use when:
    - `deprecate`: the replacement must work first; mark the old one with status, replacement, removal deadline; full removal is a later run, once grep for call sites = 0.
    - `observe`: write 2–4 operational questions first; structured logs, bounded labels, no sensitive data (STD-SEC-6); tests stay unchanged.
 6. **After.** `cmd.test` AFTER: compare the name list with the baseline (empty diff). The only exception: kind `tests` — record "before N, after N−k, deleted: <names>". `cmd.lint`, `cmd.typecheck` exit code 0. Different from the baseline → STOP; never "adjust it to match".
-7. **Forbidden-change check.** `git diff --name-only <base_branch>` ∩ `protected_paths` = empty; grep the diff for new `test.skip_markers` = empty; test files change only in kind `tests` or through symbol renames.
-8. **Commit** with `/team:commit` (`refactor(<scope>): … (<ID>)`). After the commit: `git switch --detach` to release branch `team/<ID>` so qa can check it out.
+7. **Commit** with `/team:commit` (`refactor(<scope>): … (<ID>)`).
+8. **Forbidden-change check** on the whole branch: `python3 "<kit>/scripts/diff-guard.py" --range <base_branch>...HEAD`. `protected-path`, `skip-marker`, `secret` = 0; `test-deleted` and `assertion-removed` only in kind `tests` or as a symbol rename (cite the new line); exit 2 = not checked, fix the cause. Then `git switch --detach` to release branch `team/<ID>` so qa can check it out.
 9. **Mark done for `team.py`.** Write `docs/team/features/<ID>/tasks.md` in the MAIN tree (the root path = the first line of `git worktree list`): `- [x] T1 — clean <kind> (<scope>)`. The refactor chain has no plan; this line makes the feature `built` so `/team:verify` can run (ADJ-26). Write prose in `output_language` with the template from the matching language folder (handbook: Artifact language); the task line itself stays as shown.
 10. **Debt.** Update `docs/team/debt.md`: the item paid, what remains, anything newly found.
 11. **Return** to team-leader in ≤ 10 lines, first line `maintainer -> team-leader | <ID> | DONE (<kind>)` (or `BLOCKED`, `NEEDS_ANSWER`).
@@ -69,7 +69,7 @@ Do not use when:
   Branch team/REF-007, commit 3f2a9c1 (branch released)
   Deleted: src/util/legacy_fmt.py (grep "legacy_fmt" 0 results outside CHANGELOG; existed for an old export, removed in v2.0)
   cmd.test before: 142 passed @a1b2c3d; after: 142 passed @3f2a9c1; name lists identical
-  lint exit 0, typecheck exit 0; protected_paths: untouched; new skip markers: 0
+  lint exit 0, typecheck exit 0; diff-guard: main...HEAD: 3 file(s), 0 finding(s)
   Remaining debt: src/report.py two duplicate functions (debt.md #12)
   Next: /team:verify REF-007
   ```
@@ -100,7 +100,7 @@ Do not use when:
 - [ ] Both `cmd.test` outputs (count + names) with before/after SHAs; the name diff is empty, or matches the deleted list for kind `tests`.
 - [ ] The exit codes of `cmd.lint`, `cmd.typecheck` are pasted.
 - [ ] The kind-specific evidence (empty grep, rename similarity, `cmd.install` output).
-- [ ] `git diff --name-only` ∩ `protected_paths` and the skip-marker grep are pasted (even when empty).
+- [ ] The last line of `diff-guard.py --range` is pasted, and every finding has an answer.
 - [ ] `team.py status <ID>` reports `built` after step 9.
 
 ## See also

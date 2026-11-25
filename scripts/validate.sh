@@ -56,9 +56,9 @@ warn() { echo "$1: WARN: $2" >>"$REPORT"; }
 
 # ---- 1. JSON parse + required manifest fields ----
 while IFS= read -r -d '' f; do
-  f="${f#./}"
+  f="${f#./}"; [[ -f $f ]] || continue  # tracked but deleted in the working tree
   jq empty "$f" >/dev/null 2>&1 || fail "$f" "invalid JSON"
-done < <(find . -path ./.git -prune -o -name '*.json' -type f -print0)
+done < <(git ls-files -coz --exclude-standard -- '*.json' 2>/dev/null || find . -path ./.git -prune -o -name '*.json' -type f -print0)
 
 PLUGIN=.claude-plugin/plugin.json
 MARKET=.claude-plugin/marketplace.json
@@ -140,6 +140,23 @@ def frontmatter(text):
             data[key] = (data[key] + " " + line.strip()).strip()
     return data, "\n".join(lines[end + 1:])
 
+def yaml_scalar_problem(val):
+    """A one-line frontmatter value a strict YAML parser rejects (or cuts): '' when it is fine. Strict readers (the
+    `skills` CLI) drop the whole skill, while Claude Code retries with quoting, so only this check notices."""
+    if not val or val in (">", "|", ">-", "|-", ">+", "|+"):
+        return ""
+    if val[0] in "'\"":
+        return "" if len(val) >= 2 and val[-1] == val[0] else "unclosed quote"
+    if val[0] in "[{":
+        return "" if val[-1] == {"[": "]", "{": "}"}[val[0]] else "unclosed flow collection"
+    if val[0] in "&*!|>%@`#,]}" or re.match(r"[-?:](\s|$)", val):
+        return f"starts with the reserved '{val[0]}'"
+    if re.search(r":(\s|$)", val):
+        return "unquoted ': ' (reword with ';' or parentheses)"
+    if re.search(r"\s#", val):
+        return "unquoted ' #' starts a comment"
+    return ""
+
 def files_under(paths):
     for p in paths:
         p = pathlib.Path(p)
@@ -175,6 +192,11 @@ for kind, f, expected in docs:
     fm, body = frontmatter(text)
     if fm is None:
         out("FAIL", str(f), "missing YAML frontmatter"); continue
+    for line in text.split("\n---", 1)[0].split("\n")[1:]:
+        m = re.match(r"^([A-Za-z0-9_-]+):\s*(.*?)\s*$", line)
+        bad = yaml_scalar_problem(m.group(2)) if m else ""
+        if bad:
+            out("FAIL", str(f), f"frontmatter {m.group(1)}: invalid YAML, {bad}")
     name, desc = fm.get("name", ""), fm.get("description", "")
     if not name:
         out("FAIL", str(f), "frontmatter lacks name")

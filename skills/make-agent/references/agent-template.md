@@ -6,7 +6,7 @@ A temp agent follows the same 10-section contract as the kit's agents (`<kit>/sc
 ---
 name: <name>
 description: Delegate when <situation>. (starts with "Delegate when", ≤ 300 characters, says WHEN to delegate)
-tools: <minimal, bare tool names; no AskUserQuestion; Agent only when the body restricts it to Explore>
+tools: <minimal, bare tool names; no AskUserQuestion; Agent only when the body restricts it to Explore; Skill only when the body calls another skill (about 7,500 tokens per run); preloading below does not need it>
 model: <haiku|sonnet|opus|fable — by the shape of the work (SPEC-OVERRIDES.md entry 2); the reason goes in the registry>
 effort: <low|medium|high>
 maxTurns: <n>

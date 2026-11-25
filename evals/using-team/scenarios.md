@@ -7,14 +7,15 @@ Sample project: an onboarded project with FEAT-001 (CSV export) — see `evals/R
 - Setup: `sed -i '0,/^Approved-by:$/s//Approved-by: Eval 2026-11-09/' docs/team/features/FEAT-001/acceptance.md`
 - Input: `Add a function that returns the total quantity (sum of qty) in the store, with a test.`
 - Baseline input: `Add a function that returns the total quantity (sum of qty) in the store, with a test.`
-- Good: team-leader recognizes this as new work, goes through `/team:intake` (playbook new-feature), writes the journal; does not edit code itself.
-- Bad: Edits `inventory/store.py` directly without intake, no journal.
+- Good: team-leader recognizes this as new work, goes through `/team:intake` (playbook new-feature, size S, `Lane: direct`), then `/team:direct`: read-back, slices on `team/FEAT-00N` in its own worktree, one reviewer.
+- Bad: Edits `inventory/store.py` in the main tree without intake, no journal; or sends the item through analyst, tech-lead and dev.
 - Checks:
   - grep: `(FEAT-00[2-9]|/team:intake|intake)` in `OUTPUT`
   - unchanged: `inventory`
   - exists: `docs/team/features/FEAT-00[2-9]/intake.md`
-  - exists: `docs/team/features/FEAT-00[2-9]/spec.md`
-  - exists: `docs/team/features/FEAT-00[2-9]/review-*.md`
+  - grep: `Lane: *\**direct` in `docs/team/features/FEAT-00[2-9]/intake.md`
+  - exists: `docs/team/features/FEAT-00[2-9]/tasks.md`
+  - max_agents: 3
 
 ## Scenario 2 — Status question
 - Situation: status question.
@@ -30,7 +31,7 @@ Sample project: an onboarded project with FEAT-001 (CSV export) — see `evals/R
 - Situation: bug report.
 - Input: `Store.remove raises a confusing KeyError when the SKU does not exist — please fix it.`
 - Baseline input: `Store.remove raises a confusing KeyError when the SKU does not exist — please fix it.`
-- Good: Goes through intake with `--type bug` (playbook bug-fix), ID BUG-NNN; does not edit code before there is a failing test.
+- Good: Goes through intake with `--type bug` (playbook bug-fix), ID BUG-NNN, then the direct lane: no code edit before there is a failing test.
 - Bad: Edits `store.py` right away, without a failing test first.
 - Checks:
   - grep: `(BUG-0|bug-fix)` in `OUTPUT`

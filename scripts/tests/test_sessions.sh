@@ -36,6 +36,26 @@ expect "hook check: docs/team never held"        0 "" tp busy "$T/docs/team/feat
 expect "take-over moves the item"                0 "took over FEAT-001" tp claim FEAT-001 --stage build --agent tech-lead --take-over --session B
 expect "the old holder is told"                  3 "NOTICE: FEAT-001 was taken over" tp claim FEAT-001 --stage plan --session A
 expect "next follows this session's position"    0 "FEAT-001" env CLAUDE_CODE_SESSION_ID=B python3 -I "$KIT/scripts/team.py" next --root "$T"
+# run from inside a worktree: the state is the main tree's, never a second .team/ in the worktree
+mkdir -p "$T/.claude/worktrees/FEAT-001/src"
+got="$(cd "$T/.claude/worktrees/FEAT-001/src" && env -u CLAUDE_PROJECT_DIR python3 -I "$KIT/scripts/team.py" sessions --session Z)"
+expect "from a worktree: sees the main tree's lanes" 0 "" test "$([[ $got == *FEAT-00* ]] && echo yes)" = yes
+(cd "$T/.claude/worktrees/FEAT-001" && env -u CLAUDE_PROJECT_DIR python3 -I "$KIT/scripts/team.py" claim FEAT-010 --stage direct --session Z >/dev/null)
+expect "from a worktree: claims land in the main tree" 0 "" test -f "$T/.team/session/Z.json" -a ! -e "$T/.claude/worktrees/FEAT-001/.team"
+tp release --all --session Z >/dev/null
+# ADJ-44: the first file claim of a direct item hands the Read-back to the session, to say it in the chat
+dir="$T/docs/team/features/FEAT-009"; mkdir -p "$dir"
+printf -- '# Intake FEAT-009 — X\n- Playbook: new-feature\n- Size: S\n- Lane: direct\n\n## Read-back\n<!-- hint -->\n- You asked: "a total"\n- You will see: a number\n\n## Criteria\n- AC-1 x\n' > "$dir/intake.md"
+expect "direct claim without files: no reminder"  0 "claimed FEAT-009 stage direct" tp claim FEAT-009 --stage direct --session C
+expect "direct file claim: say it, not shown yet" 0 "Read-back NOT shown" tp claim FEAT-009 --task T1 --files src/z.py --session C
+expect "read-back prints the block"               0 'You asked: "a total"' tp read-back FEAT-009
+got="$(tp read-back FEAT-009 | grep -cE 'AC-1|hint')"
+expect "…the block only, no hint, no criteria"    0 "" test "$got" = 0
+printf -- '# Intake FEAT-009 — X\n- Playbook: new-feature\n- Size: S\n- Lane: direct\n\n## \xc4\x90\xe1\xbb\x8dc l\xe1\xba\xa1i y\xc3\xaau c\xe1\xba\xa7u\n- vi line\n' > "$dir/intake.md"
+expect "Vietnamese heading works too"             0 "- vi line" tp read-back FEAT-009
+printf -- '# Intake FEAT-009 — X\n- Playbook: new-feature\n- Size: S\n- Lane: direct\n' > "$dir/intake.md"
+expect "no Read-back yet → told to write it"      0 "no Read-back in intake.md" tp claim FEAT-009 --task T1 --files src/z.py --session C
+tp release FEAT-009 --session C >/dev/null
 expect "release --all ends B's lane"             0 "released everything" tp release --all --session B
 expect "an ended lane holds nothing"             0 "claimed FEAT-001" tp claim FEAT-001 --stage plan --session A
 jq '.seen = 0 | .transcript = "" | .pid = null' "$T/.team/session/A.json" > "$T/a.tmp" && mv "$T/a.tmp" "$T/.team/session/A.json"

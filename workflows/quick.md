@@ -6,27 +6,26 @@
 - Not for a question: a question is answered by team-leader directly, with no intake and no agent.
 
 ## Default size
-S (always).
+S (always); always the direct lane.
 
 ## Chain
-0. `/team:intake` → team-leader → `intake.md` (`Playbook: quick`) and a one-line `tasks.md` (`- [ ] T1 — … — files: … — test: … — depends: —`).
-1. team-leader claims T1's files (`team.py claim <ID> --task T1 --files …`; `BUSY` → another session holds one, wait or ask), then calls ONE `team:dev` (Agent, own worktree): branch `team/<ID>` from `base_branch`; a failing test first when behavior changes; `cmd.test_one`, then the tests of the touched module; commit. No tech-lead, reviewer, qa or writer.
-2. dev returns `DONE` with the RED/GREEN lines → team-leader ticks T1, runs `team.py release <ID> --task T1` and reports the branch and the commit; the human merges it or asks for `/team:pr`.
+0. `/team:intake` → team-leader → `intake.md` (`Playbook: quick`).
+1. `/team:direct` → team-leader, in this session, no agent: a one-line `tasks.md`, the item's worktree, a failing test first when behavior changes, `cmd.test_one` and the tests of the touched module, one commit on `team/<ID>`, T1 ticked. No reviewer, no `acceptance.md`.
+2. The human merges it, or says so (skill `direct`, step 11), or asks for `/team:pr`.
 
 ## Gates
 None (G5 only if it is released to prod).
 
 ## Stop points
-- dev finds the change is bigger than the limits above (more files, a contract, a migration) → stop and re-run intake as `bug-fix` or `new-feature`.
-- dev returns `BLOCKED` or `DESIGN_CONFLICT` → report to the human.
+- The change is bigger than the limits above (more files, a contract, a migration) → re-run intake as `bug-fix` or `new-feature`; it stays in the direct lane and gets its reviewer.
 
 ## Done criteria
-- T1 ticked; the commit is on `team/<ID>`; dev's test output is pasted in the report.
+- T1 ticked; the commit is on `team/<ID>`; the test output is pasted in the report.
 
 ## Common mistakes
-- Calling the whole chain (tech-lead, reviewer, qa, writer) for a one-line change.
+- Calling any role for a one-line change.
 - Using quick for a change that touches a contract or data, to skip review.
 - Opening intake for a question.
 
 ## Related playbooks
-`bug-fix`, `docs-only`, `new-feature` (size S).
+`bug-fix`, `docs-only`, `new-feature`.

@@ -49,7 +49,7 @@ Do not use when:
 8. **Test cases.** Write `.claude/skills/<name>/references/tests.md`: ≥ 1 normal case, ≥ 1 refusal or edge case; each case has a check that tells right from wrong (not just "the file exists"); 3 phrasings that should trigger the skill and 3 near-miss phrasings that should not (they belong to another skill).
 9. **Machine checks.** `wc -w` on the body and `grep -c '^## '`; for every value in the profile's `cmd.*`, a grep in SKILL.md must come back empty. Paste the results.
 10. **Register.** Edit `docs/team/skills-registry.md` (template `<kit>/templates/artifacts/skills-registry.md`): name, kind `skill`, status `temp`, need + evidence, creation date, `runs` 0, path to the test cases. Write the row's prose in `output_language` with the template from the matching language folder (handbook: Artifact language).
-11. **Journal and handoff.** One journal line: the reason + the skill name. Tell the role that needs it: "use `/<name>` for step X" (local install: the `/team-…` prefix does not apply — a project skill keeps its own name).
+11. **Journal and handoff.** One journal line: the reason + the skill name. The handoff to the role that needs it names the file: "read and follow `.claude/skills/<name>/SKILL.md` for step X" (most roles have no `Skill` tool, so they cannot call `/<name>`; in the main session `/<name>` works, also in a local install).
 12. **Green on first use.** The first real use is recorded in the journal with a verdict good/slow/wrong and `runs` +1. "Wrong" → fix exactly the missing piece (a rationalization row or a template field), do not rewrite the whole skill.
 
 ## Outputs
@@ -58,10 +58,10 @@ Do not use when:
   ```
   make-skill csv-format | created (temp)
   Need: internal CSV format used by every export; evidence: review-02 FEAT-001 (STD-STYLE-2), review-01 FEAT-004
-  Duplicate search: 26 kit skills, 0 project skills, 3 plugin skills — no duplicate
+  Duplicate search: 27 kit skills, 0 project skills, 3 plugin skills — no duplicate
   Files: .claude/skills/csv-format/SKILL.md (8 sections, 540 words), references/tests.md (2 cases, 6 trigger phrasings)
   Checks: grep of cmd.* values → empty; registry row present (temp 1/5)
-  Next: tech-lead tells dev "use /csv-format for the export step" in FEAT-006 T2
+  Next: tech-lead's handoff for FEAT-006 T2 says "read and follow .claude/skills/csv-format/SKILL.md for the export step"
   ```
 
 ## Common rationalizations

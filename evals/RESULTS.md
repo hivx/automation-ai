@@ -69,3 +69,20 @@ Honest notes:
 - No eval got worse. The using-team difference is run-to-run variance in BEFORE, not an improvement caused by the language.
 - `num_turns` of the main session is 0–2 when the work runs in a forked subagent; not comparable across those rows.
 - End-to-end with `output_language: vi` and `en` on fresh copies of the sample project: see `docs/research/language-switch.md` and the P9 CHANGELOG entry. The `vi` run exposed one regression (journal lines written in English); fixed in commit `e6c00b1` and re-run.
+
+## Direct lane, v0.7.0 (2026-11-22, Claude Code with opus 5.5 as team-leader)
+
+Not `run-eval.sh` but three raw requests in one throwaway project (a 3-file Python `inventory` CLI, 2 tests, `output_language: vi`, G4 on), `claude -p --plugin-dir <kit> --agent team:team-leader`, no `/team` command typed. The kit was fixed between the runs, so they are not repeats.
+
+| Run | Request | Result | Agents | Turns | Time | Cost |
+|---|---|---|---|---|---|---|
+| 1 | a `total` command (S) | `Lane: direct`, red → green, one commit, reviewer approve, 4/4 criteria, Try it with code path and sha, nothing merged | 1 (reviewer) | 77 | 222 s | $1.60 |
+| 2 | a bug report in Vietnamese (S) | reproduced, `Cause: inventory/store.py:14`, red → green, reviewer approve, defect next door logged and not touched | 1 (reviewer) | 65 | 172 s | $1.28 |
+| 2b | same session: "ok, merge it" in Vietnamese | quoted in the journal, `@main-tree` held, merged `--no-ff`, suite rerun on main, only that item, not pushed, status `DELIVERED` | 0 | 24 | 39 s | session total $1.56 after it |
+| 3 | `low <n>` and `list --json` sharing one printer (S, 2 slices) | 2 slices with a red line each, 2 commits, 18 tests, reviewer approve, 5/5 criteria | 1 (reviewer) | 71 | 279 s | $1.96 |
+
+Found and fixed while running: the Read-back stayed in the file in all three runs (the session took a tool's output for something the human sees) → hook `read-back.sh`, checked in a fourth one-write run (haiku): the block arrives as an informational message; about 14 look-ups of kit files in run 1 (where docs are committed, which checklist applies) → said in the skill; G4 asked for twice → one answer; STD-NAME-4 contradicted the real branch name; `team.py` run from a worktree used the worktree as the project.
+
+Honest notes:
+- Small items do not get cheaper: the old chain did a comparable S request for $1.22–$1.76 on a sonnet main session (rounds 1–2, P9). What changes is the number of agents (1 instead of 3–5) and the hand-offs; the gain is expected on size M, which was not run here.
+- `evals/direct/scenarios.md` is written but not run through `run-eval.sh`. No item with a browser, a migration, a shared site or a `request-changes` verdict was tried.

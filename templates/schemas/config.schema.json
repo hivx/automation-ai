@@ -68,6 +68,18 @@
         "decide"
       ]
     },
+    "direct_sizes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "S",
+          "M"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "Sizes the main session builds itself with /team:direct (ADJ-44); [] = always the team chain; missing = [\"S\",\"M\"]. Read by intake; the choice is written in intake.md as Lane."
+    },
     "enforcement": {
       "type": "string",
       "enum": [

@@ -5,6 +5,36 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Added
+- Update guide: section "Updating" in `README.md` (four steps) and `docs/06-install.md` (per install method; restart every session; re-run `/team:onboard` and what it keeps or adds; the stale kit path in `.claude/settings.local.json`; leftover hook groups after updating a local copy). `GUIDE-VI.md` section 2 has the owner's version.
+
+## [0.7.0] - 2026-11-22
+
+The session that hears the request builds it (owner request, ADJ-44, ADJ-45, SPEC-OVERRIDES entry 13, K-105..K-114). Learned from `addyosmani/agent-skills` 0.6.17 and from the field data of `erp_ai` (`docs/research/agent-skills-round3.md`).
+
+### Added
+- `/team:direct` and the direct lane: size S/M items of quick, bug-fix, hotfix, new-feature and change-request are built by the main session (read-back, up to 6 slices, one `cmd.test`, one reviewer, Try it, a three-line report). Intake fields `Lane:` and `Base:`, sections `## Read-back`, `## Criteria`, `## Approach`; config key `direct_sizes`; flag `/team:intake --team`. `team.py` routes direct items, sends several of them to one dev each in a wave, and reports a merged direct or quick item as `DELIVERED`. Hook `read-back.sh` shows a direct item's Read-back to the human when `intake.md` is saved (`team.py read-back <ID>`); `team.py` run from inside an item worktree uses the main tree.
+- `scripts/diff-guard.py`: new skip markers, deleted test files, removed assertions, protected paths and secret locations in a commit range (facts only; exit 0 / 1 / 2) and its tests.
+- `skills/verify/references/try-it.md`: prove which code runs (sha, code path, process start), console and network, background effects. Read by verify and direct.
+- `validate.sh`: frontmatter values must be valid YAML. `run-eval.sh`: failed runs are `INVALID`, denied permissions are counted, checks `max_cost` and `max_agents`. `session-start.sh`: a warning when another process plugin is enabled; onboard offers to turn it off for the project.
+
+### Changed
+- team-leader: opus, effort medium, `Edit`, builds direct items. dev: item-owner mode. reviewer: a pinned range `REVIEWED..TIP` read with `git show` / `git grep`; no `confirmed/suspected`; findings ruled out against callers, guards and tests; `WITHDRAWN`. A fix report may answer `not a defect` with evidence.
+- verify and qa: the walk-through comes first; green is the summary line, not the exit code; release prints the Try-it steps for UAT instead of every criterion.
+- Change requests: an item not yet accepted is amended in place; otherwise the change has its own delta spec (current → new, must not change); size M goes from the spec to the plan. Amendments rewrite the row and mark it.
+- bug-fix: `Cause: file:line — why` before the fix, touchpoints follow the cause. hotfix: branch and PR target from `Base:`.
+- plan: `Pattern:` line per task, one checkpoint per round; the template has the sections the skill requires. build: "Seen but not touched" lines go to `debt.md` / `defects.md`.
+- `Skill` tool dropped from analyst, researcher, architect, designer, dev, reviewer, qa, writer and coach (about 7,500 tokens of skill listing less per run; preloaded skills still load).
+- STD-DESIGN-1, STD-TEST-3, STD-TEST-4, STD-SEC-3, STD-SEC-4, STD-SEC-5, Finding format.
+
+### Fixed
+- 8 descriptions were invalid YAML, so `npx skills add` installed 20 of 26 skills.
+- Local install: `workflows/` was not copied, `<kit>/skills/<name>` paths were dead and `team.py wave` misread renamed skills (K-113).
+- Stale rules in `tests.md.tmpl`, plan, tech-lead, qa and the acceptance template; the JSON check of `validate.sh` no longer reads git-ignored folders; `measure-context.py` label.
+
+### Upgrading a project
+Re-run `/team:onboard` (adds `direct_sizes`; keeps your values). Items opened before 0.7.0 have no `Lane:` line and finish in the team lane. A project that copied `tests.md` keeps its old rule: delete it and re-run onboard.
+
 ## [0.6.9] - 2026-11-16
 
 Results first: fewer steps before code, no retest of an unchanged commit, progress the lead can see (owner request, ADJ-43, SPEC-OVERRIDES entry 12, K-104).

@@ -20,11 +20,11 @@ Row = caller, column = callee. ✓ = may call; — = may not.
 | devops | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
 - Only team-leader and tech-lead call other roles. Other roles may call only `Explore`, and only when they have the `Agent` tool.
-- team-leader calls `dev` directly only for playbook quick (one trivial change, ADJ-36); every other size, S included, goes through `/team:build` (tech-lead → dev + reviewer, K-34). A question calls nobody: team-leader answers it.
+- Direct lane (ADJ-44): team-leader builds the item itself and calls only `reviewer`, once; several direct items at once get one `dev` each as item owner. Team lane: devs and reviewers are called by tech-lead through `/team:build`. A question calls nobody: team-leader answers it.
 - Temp agents (`/team:make-agent`) are called only by team-leader; the hook applies the `_temp` role (read-only Bash + basic git + `cmd.*`, may call only Explore).
 - Nobody calls team-leader: it is the main session and the only door to the human.
 - The matrix is enforced by the role-policy hook (STD level 3), not just written down.
-- Maximum depth: main session (team-leader) → tech-lead → dev/reviewer → Explore.
+- Maximum depth: direct lane, main session → reviewer (or dev); team lane, main session → tech-lead → dev/reviewer → Explore.
 
 ## Handoff
 Handoff = ONE FILE + a self-contained message of ≤ 10 lines. The receiver does NOT see the sender's conversation, so the message must be enough to do the work without asking back.
@@ -46,7 +46,8 @@ A return message always has:
 | Direction | Required fields |
 |---|---|
 | tech-lead → dev | task ID; acceptance criteria; touchpoints; `cmd.test_one`; branch; the sentence "edit only within the touchpoints" |
-| team-leader → dev (quick) | the same, with branch `team/<ID>` from `base_branch` |
+| team-leader → dev (item owner) | `Item <ID>`; `intake.md` and `tasks.md`; branch `team/<ID>` from `base_branch` (or the intake's `Base:`); one commit per slice |
+| team-leader → reviewer (direct lane) | pinned range; criteria; RED/GREEN per slice; `cmd.test` summary; diff-guard output; `## Approach`; "grade against the Review checklist (10)" |
 | dev → tech-lead | files changed; tests run with real output; what is still missing |
 | tech-lead → reviewer | diff (commit or branch); `design.md`; task criteria; the sentence "grade against the Review checklist (10)" |
 | reviewer → tech-lead | verdict approve / request-changes / design-defect; findings in the STD format |

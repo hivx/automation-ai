@@ -50,3 +50,6 @@ HEAD compared with `git ls-remote`: 7 of 8 repos unchanged from the table above 
 | **team — AFTER round 2** | **1,436.5** (20 skills; 1,249–1,590) | **1,502** | **924** (13; 830–1,105) | **100% (39/39)** |
 
 The team's numbers were measured with `scripts/kit-metrics.py` (body, frontmatter excluded; Vietnamese counted per syllable — see the note above).
+
+## Round 3 (2026-11-22)
+`addyosmani/agent-skills` at `8c99fa36d90068c82d547f7c12a9d67a3e95f4ee` (0.6.17), read from a local clone; the other repos were not re-studied. Findings, field data and what was rejected: [`agent-skills-round3.md`](agent-skills-round3.md). Result: v0.7.0.

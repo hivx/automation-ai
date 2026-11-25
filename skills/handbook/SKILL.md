@@ -1,6 +1,6 @@
 ---
 name: handbook
-description: Use when any agent starts work: loads the short version of the engineering standards.
+description: Use when any agent starts work and needs the short version of the engineering standards.
 user-invocable: false
 ---
 

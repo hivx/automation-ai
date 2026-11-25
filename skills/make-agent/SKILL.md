@@ -44,7 +44,7 @@ Do not use when:
 2. **Match capabilities.** For each role that might take it on: quote its description line and say why it is not enough. A role is enough (even with a temp skill) → refuse and suggest `/team:make-skill`.
 3. **Collect samples.** Agent → Explore: sample files, conventions, profile slots. External docs needed → researcher through team-leader.
 4. **Choose the model by the shape of the work** (`SPEC-OVERRIDES.md` entry 2): haiku for mechanical work, sonnet for reading, analysis and documentation, opus for carrying out one concrete job whose mistakes are expensive, fable only for coordinating many tasks. Record the reason in the registry.
-5. **Choose minimal tools.** No `AskUserQuestion`; `Agent` only when the body says explicitly that it calls Explore only; MCP tools by their full names. Never use `permissionMode`, `hooks` or `mcpServers` in the frontmatter.
+5. **Choose minimal tools.** No `AskUserQuestion`; `Agent` only when the body says explicitly that it calls Explore only; `Skill` only when the body must call another skill: it puts the whole skill listing (about 7,500 tokens) into every run, and `skills:` preloading works without it. A temp skill reaches the agent by its path in the handoff. MCP tools by their full names. Never use `permissionMode`, `hooks` or `mcpServers` in the frontmatter.
 6. **Write** `.claude/agents/<name>.md` from `${CLAUDE_SKILL_DIR}/references/agent-template.md`, in English: the description starts with "Delegate when", ≤ 300 characters; `skills` preloads the handbook (`team:handbook`; local install `team-handbook`); the 10 sections of `<kit>/scripts/agent-sections.txt`, with an example return message (first line `<name> -> team-leader | <ID> | <STATUS>`) and a 4-line stop message.
 7. **Marker line** at the top of the body: `<!-- team: temp, created <YYYY-MM-DD>, need: <need>, evidence: <source>, why-agent: <…> -->`. The `team: temp` marker is what the hook uses to apply the `_temp` limits — without it the agent runs with no role limits.
 8. **Test cases.** Write `docs/team/agents/<name>.tests.md` (NOT in `.claude/agents/`, where any `.md` may be loaded as an agent): 1–2 cases whose input is a handoff message of ≤ 10 lines, the expected result, and a check that tells right from wrong (for example, the first line of the return message has the right format).
@@ -81,7 +81,7 @@ Do not use when:
 
 ## Red flags
 - A description that does not start with "Delegate when", or is > 300 characters.
-- `tools` contains `Agent` while the body does not restrict it to Explore; it contains `AskUserQuestion`.
+- `tools` contains `Agent` while the body does not restrict it to Explore, or `Skill` while the body calls none; it contains `AskUserQuestion`.
 - The frontmatter has `permissionMode`, `hooks` or `mcpServers`.
 - No example return message or 4-line stop message; no `team: temp` marker.
 - An agent for a one-off job; no registry row of kind `agent`.

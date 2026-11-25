@@ -9,6 +9,7 @@ Artifacts live in `docs/team/features/<ID>/` unless stated otherwise.
 |---|---|---|---|---|---|
 | G0 | Project takeover | `/team:takeover` | team-leader (+Explore, researcher) | `docs/team/assessment.md`, `ai-readiness.md`, ... | G0 on for existing projects |
 | 0 | Request intake | `/team:intake` | team-leader | `intake.md` | — |
+| 1–7 | Direct lane, sizes S and M | `/team:direct` | team-leader (+reviewer) | `tasks.md`, code, commits, `acceptance.md` | G4 on |
 | 1 | Analysis | `/team:analyze` | analyst | `spec.md` (with DoD) | G1 on |
 | 2 | Research | `/team:research` | researcher | `research.md` + cache `docs/team/research/` | — |
 | 3 | Architecture | `/team:architect` | architect | `docs/team/architecture.md` or `arch-impact.md`, `adr/` | G2 on |
@@ -29,17 +30,25 @@ Artifacts live in `docs/team/features/<ID>/` unless stated otherwise.
 
 **Artifact language:** artifact prose is written in `config.output_language` (`vi` by default, or `en`); machine-read anchors (`Approved-by:`, `## Definition of Done`, `Verdict: …`, statuses) stay in English. See `docs/04-profile.md`.
 
+## Two lanes (ADJ-44)
+| Lane | Work | Who builds | Artifacts | Gates |
+|---|---|---|---|---|
+| direct | size S and M (config `direct_sizes`) in quick, bug-fix, hotfix, new-feature, change-request | the main session (team-leader); one `team:reviewer` at the end; several items at once: one dev each | `intake.md` (read-back, criteria, approach), `tasks.md`, `acceptance.md` | G4, G5 |
+| team | size L, every other playbook, or the human asks for the team | the nine stages below, through their roles | the stage artifacts | as configured |
+
+intake writes `Lane:` in `intake.md`; an item without it (opened before v0.7.0) stays in the team lane. The sections "The build loop" and "Results first" describe the team lane.
+
 ## Work size
-The team calls only the roles the work needs (ADJ-36). A question, an explanation or a status check is answered by team-leader directly: no intake, no ID, no agent (Explore only when it spans several areas).
+In the team lane, the team calls only the roles the work needs (ADJ-36). A question, an explanation or a status check is answered by team-leader directly: no intake, no ID, no agent (Explore only when it spans several areas).
 
 | Size | Signals | Chain |
 |---|---|---|
-| quick | Trivial: a text, a config value, one obvious line; ≤ 2 files; no schema/API/security change | intake → ONE dev called by team-leader → done (branch `team/<ID>`); no tech-lead, reviewer, qa or writer |
-| S | The diff can be described in one sentence; ≤ 3 files; no schema/API change | intake → [short analyze for a feature, no G1] → build (tech-lead: 1 dev + 1 reviewer; acceptance written inside build, no qa) → pr (no As-Built) |
-| M | One module; changes data or an API; 1–5 person-days | intake → analyze → [research] → plan (with a short `## Design`, ADJ-43) → build → verify → release; a separate design only in data-migration, integration, refactor |
+| quick | Trivial: a text, a config value, one obvious line; ≤ 2 files; no schema/API/security change | intake → `/team:direct` in the main session, no agent → done (branch `team/<ID>`) |
+| S | The diff can be described in one sentence; ≤ 3 files; no schema/API change | intake → `/team:direct` (read-back, slices, one test run, one reviewer, Try it) → merge or pr. Team lane: build (tech-lead: 1 dev + 1 reviewer; acceptance inside build) → pr |
+| M | One module; changes data or an API; 1–5 person-days | intake → `/team:direct`, as S with up to 6 slices. Team lane: intake → analyze → [research] → plan (with a short `## Design`, ADJ-43) → build → verify → release; a separate design only in data-migration, integration, refactor |
 | L | Several modules; new NFRs; > 5 person-days | all 9 stages; architecture is mandatory; the first task is a walking skeleton |
 
-team-leader sets the size at intake. Force a size with `--size S|M|L` or the label `team:size:*`. A size change midway is recorded with its reason in `intake.md`.
+team-leader sets the size and the lane at intake. Force a size with `--size S|M|L` or the label `team:size:*`. A size change midway is recorded with its reason in `intake.md`.
 
 ## Ask or decide
 - **`ask` (default):** ask only about unclear points whose consequences are LARGE or IRREVERSIBLE (deleting/migrating data, changing a public API, changing a business rule, cost). At most 5 questions per round, 2 rounds; each question has 2–4 options, a recommendation and the consequences. Small matters go into `## Assumptions decided by the team`.
@@ -47,7 +56,7 @@ team-leader sets the size at intake. Force a size with `--size S|M|L` or the lab
 - **In CI:** questions become an issue comment + the label `team:needs-answer`, and the run stops with `WAITING_FOR_ANSWER`.
 - Only the main session (team-leader) asks the human; other roles return their questions to team-leader (ADJ-01).
 
-## The build loop
+## The build loop (team lane)
 1. tech-lead picks the unblocked tasks from `tasks.md` and sends their devs in one message (a round).
 2. dev (own worktree): write a failing test first → implement → `cmd.test_one` → `cmd.lint` → commit. This is the only test run per task.
 3. One checkpoint per round (ADJ-42): tech-lead merges every finished task of the round into `team/<ID>`, with no test in between, then runs the full `cmd.test` once (ADJ-40). Green → one reviewer call covers everything merged since the last review and runs beside the next round's devs. Tests and review are never run per task. The reviewer works in a fresh context: tier 1 matches the spec → tier 2 quality; every finding carries an STD code; `major` only for a missed criterion, a test that cannot fail, security or data loss, a broken contract, an edit outside the touchpoints or an edge the criteria name (ADJ-39).

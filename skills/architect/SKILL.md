@@ -19,12 +19,12 @@ Three modes: `system` (no architecture yet), `impact` (a running system), `revie
 
 ## When to use (and when not)
 Use when:
-- Size L (mandatory), playbook `new-project`, `integration`, a `change-request` touching several modules.
+- Size L (mandatory), playbook `new-project`, `integration`, a `change-request` that changes an ADR, a contract between modules or an NFR.
 - A new NFR (performance, availability, security) that the existing architecture does not answer.
 - team-leader needs an independent review of a `design.md` (`review`).
 
 Do not use when:
-- Size S, or size M contained in one module with no contract change → `/team:design` directly.
+- Size S, or size M that changes no ADR, contract between modules or NFR → `/team:plan` (its `## Design` section, ADJ-43), or `/team:direct` for a direct-lane item.
 - The question is "which library supports X" → `/team:research` first; architect has no WebFetch.
 - You want to change a business rule → analyst (`--amend`).
 
@@ -32,7 +32,7 @@ Do not use when:
 1. Read `.team/profile.json`: `structure.*` (module roots), `structure.config`, `ci.*`, `deploy.*` (the operational envelope: environments, deploy units).
 2. Read `docs/team/architecture.md`, Glob `docs/team/adr/ADR-*.md` (an `accepted` ADR is a binding constraint, read-only), `docs/team/assessment.md` (conventions measured from the code at takeover).
 3. Explore: the real module boundaries, dependency direction, deploy units (build/CI config files). Containers come from how the system is actually deployed, not from logical grouping.
-4. The project already has ADRs elsewhere (found by takeover T1) → read them as constraints and cite them in Context; do not renumber them, do not start a second numbering sequence.
+4. The project already has ADRs elsewhere (found by takeover T1) → one sequence, never two: read them as constraints, cite them in Context, never renumber them. You write only `docs/team/**`, so new ADRs go to `docs/team/adr/` with the project's next number and its headings; say in the return message that they continue `<its directory>`.
 
 ## Inputs and preconditions
 - `docs/team/features/<ID>/spec.md` with an NFR table (IDs NFR-n); `research.md` if present; `design.md` for `review`.
@@ -51,7 +51,7 @@ Do not use when:
    - `system`: Write `docs/team/architecture.md` from `<kit>/templates/artifacts/architecture.md` (context, components, data flow, NFR → solution, boundaries and dependencies, risks, Mermaid diagram). AND Write a short `docs/team/features/<ID>/arch-impact.md` (section `## System mode`: point to `architecture.md`, list the new ADRs). `team.py` reads the feature's G2 gate from `arch-impact.md`; without that file the feature is stuck at G2 (K-46).
    - `impact`: Write `docs/team/features/<ID>/arch-impact.md` from `<kit>/templates/artifacts/arch-impact.md`: modules touched, contracts changed (backward compatible or new version), NFRs affected, decisions, left to the designer, risks.
 9. **Dependency diagram.** Mermaid, one direction, no cycles (STD-DESIGN-6); every edge labeled with its protocol; external systems shown explicitly.
-10. **ADR.** The next number from Glob `docs/team/adr/ADR-*.md`. Write from `<kit>/templates/artifacts/adr.md`: context, decision, `## Constraints` (rules the reviewer checks by reading a diff; never a test suite per ADR, see `${CLAUDE_SKILL_DIR}/references/decision-test.md`), options considered, consequences. Status `proposed`; it becomes `accepted` when G2 is approved. Never delete an ADR; superseding = a new ADR + editing only the status line of the old one.
+10. **ADR.** The next number = the highest in `docs/team/adr/` and in the project's own ADR directory, plus one. Write from `<kit>/templates/artifacts/adr.md`: context, decision, `## Constraints` (rules the reviewer checks by reading a diff; never a test suite per ADR, see `${CLAUDE_SKILL_DIR}/references/decision-test.md`), options considered, consequences. Status `proposed`; it becomes `accepted` when G2 is approved. Never delete an ADR; superseding = a new ADR + editing only the status line of the old one.
 11. **Self-challenge.** Try to construct two tasks that both obey every ADR and still conflict (two owners writing one table, two error styles). If you find one → tighten that ADR's constraint. Record "tried: …" in `## Risks`.
 12. **`review` mode.** Exactly three sentences, each citing an ADR/NFR ID or a file: does it fit the architecture; the biggest risk; what must change. First line `REVIEW: ok` or `REVIEW: fix`. Do not rewrite the design. One review per `design.md`; an edit or a build ruling gets another only when it changes an ADR, an NFR or a contract between modules, and `REVIEW: fix` needs no second round once the designer applies it.
 13. **Return** to team-leader in ≤ 10 lines, first line `architect -> team-leader | <ID> | ARCHITECTED (<mode>)` (or `REVIEW: ok|fix`, `NEEDS_CONTEXT`, `NEEDS_ANSWER`).

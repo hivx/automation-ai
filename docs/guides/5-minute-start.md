@@ -11,6 +11,7 @@
    - No (empty repo): skip this step.
 4. **Configure the team**: `/team:onboard` (empty repo: `/team:onboard --new`). Check `.team/profile.json`, especially `cmd.test_one`. Artifacts are written in Vietnamese by default; set `"output_language": "en"` in `.team/config.json` for English.
 5. **Hand over the first piece of work**: `/team:intake "Add a CSV export button to the order list"`.
+   A size S or M request is built in this session (direct lane): read the read-back it shows, then the report with the steps to try; say "merge" when it works. Ask for the team (`--team`) when you want the full chain.
 6. **Follow along**: `/team:status`. When the team stops at a gate, read the artifact it names, add the `Approved-by:` line, then `/team:run`.
 
 Want the team to run without asking: `/team:intake --decide "<request>"`. Want to turn a gate off entirely: set it to `false` in `.team/config.json → gates`; "fully automatic" = every gate `false` except `G5_prod`, plus `default_mode: "decide"`.

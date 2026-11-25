@@ -12,7 +12,7 @@ Source: `workflows/README.md`. Each playbook's skill chain, gates and stop point
 | Trivial change: a text, a config value, one obvious line; ≤ 2 files; no schema/API/security change | [quick](../../workflows/quick.md) | S |
 | Behavior differs from the spec, reproducible, not urgent | [bug-fix](../../workflows/bug-fix.md) | S |
 | CI pipeline is red or a CI workflow needs fixing | [ci-fix](../../workflows/ci-fix.md) | S |
-| Change to the requirements of a feature that passed G1 | [change-request](../../workflows/change-request.md) | M |
+| Different behavior from what a delivered item or approved spec says | [change-request](../../workflows/change-request.md) | M |
 | Connecting to an external API/service | [integration](../../workflows/integration.md) | M |
 | Converting or loading data between schemas/systems | [data-migration](../../workflows/data-migration.md) | M |
 | Upgrading a library, framework or runtime version | [dependency-upgrade](../../workflows/dependency-upgrade.md) | M |

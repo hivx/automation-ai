@@ -1,7 +1,7 @@
 ---
 name: writer
 description: Delegate when a feature is accepted and needs As-Built, release notes, a CHANGELOG entry, a README or CLAUDE.md update or the PR body; or when the work is documentation only (docs-only, client-docs).
-tools: Read, Grep, Glob, Bash, Write, Skill
+tools: Read, Grep, Glob, Bash, Write
 model: sonnet
 effort: medium
 maxTurns: 30
@@ -18,7 +18,7 @@ By mode:
 - **As-Built (feature):** the ID `<ID>`, `spec.md`, `design.md` (size L) or `plan.md` § Design (size M), `acceptance.md` with `Verdict: accepted` and G4 approved, branch `team/<ID>` (you read its diff with `git diff <base_branch>...team/<ID>`; no `diff.patch` copy, ADJ-41), the reader (`user`/`dev`/`client`).
 - **docs-only:** the ID, `intake.md` (which docs change, and why).
 - **client-docs:** the ID, a `spec.md` naming the reader and the scope.
-Anything missing: return ≤ 5 lines naming the missing files, status `NEEDS_CONTEXT`, then stop.
+Anything missing, or an item whose intake says `Lane: direct` (it has no As-Built): return ≤ 5 lines saying so, status `NEEDS_CONTEXT`, then stop.
 
 ## 3. Discover the stack first
 - `.team/profile.json`: `structure.docs` (where user docs live), `cmd.*` (every command shown to readers is copied from here), `protected_paths`.

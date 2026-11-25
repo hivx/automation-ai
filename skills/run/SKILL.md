@@ -13,9 +13,9 @@ Run the feature's next stage according to its playbook and gates. `$ARGUMENTS`: 
 ## Process
 1. Check that `docs/team/features/<ID>/intake.md` exists; if not → print `/team:intake`, stop.
 2. Bash: `python3 "<kit>/scripts/team.py" next <ID>` and `status <ID>` (`<kit>` = the path read from `.team/plugin_root`, typed literally).
-3. Gates: ONLY from the `team.py` output (already adjusted for size: S skips G1, G3; refactor/data-migration enable G2b). Do not read `gates` in config yourself. `WAITING_FOR_*` → stop and print what the human must do.
+3. Gates: ONLY from the `team.py` output (already adjusted for size and lane). Do not read `gates` in config yourself. `WAITING_FOR_*` → stop and print what the human must do.
 4. The next command is `/team:release` (human-only: merge, tag, deploy) → print the command, stop.
-5. Append a one-sentence reason to the journal (Edit; prose in `output_language`), then call the next skill (Skill). Size S still goes through `/team:build` so a reviewer runs.
+5. Append a one-sentence reason to the journal (Edit; prose in `output_language`), then call the next skill (Skill). `/team:direct` runs here, in this session (it calls its own reviewer); the others fork.
 6. After the skill: rerun `team.py status <ID>`. Progress = the stage changed, or `tasks_done` grew (a build that ran out of turns resumes from `tasks.md`; call `/team:build` again). Neither → stop and report (do not rerun the same skill).
 7. Log metrics: `bash "<kit>/scripts/log-run.sh" --feature <ID> --skill <skill> --result <result>`.
 8. `--until-blocked` → back to step 2; otherwise → stop.
@@ -25,7 +25,7 @@ Run the feature's next stage according to its playbook and gates. `$ARGUMENTS`: 
 |---|---|
 | "The gate will surely be approved" | Stop at the gate. |
 | "Config enables G1, so we must wait" | Trust `team.py`; size S has no G1. |
-| "Size S, call dev directly to save time" | Still `/team:build` (dev + reviewer). |
+| "Direct item, but send it to a dev" | Build it here; devs only for several items at once (`--all`). |
 | "Status didn't change, rerun build" | Stop and report; an artifact may be malformed. |
 | "Skip log-run to go faster" | Metrics are the input to retro. |
 | "`--all`: call the skills one by one" | One message, one Agent call per wave item. |

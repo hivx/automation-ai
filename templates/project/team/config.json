@@ -10,6 +10,10 @@
   },
   "default_size": "auto",
   "default_mode": "ask",
+  "direct_sizes": [
+    "S",
+    "M"
+  ],
   "enforcement": "warn",
   "output_language": "vi",
   "base_branch": "main",
@@ -66,7 +70,7 @@
     }
   },
   "models": {
-    "team-leader": "fable",
+    "team-leader": "opus",
     "tech-lead": "fable",
     "coach": "sonnet",
     "analyst": "sonnet",

@@ -27,6 +27,7 @@ team-leader: profile + config (check-profile: valid); CLAUDE.md: 16-line block i
 ```
 
 ## 2. A size S feature (intake → run → verify, stops at G4)
+Recorded before v0.7.0: the team lane. A size S or M item now runs in the session itself (`/team:direct`, one reviewer); ask for the team to get this chain.
 
 ```
 human> /team:intake "Implement the feature the README promises" --size S --decide

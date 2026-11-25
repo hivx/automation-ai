@@ -23,6 +23,7 @@ Sample project: an onboarded project with FEAT-001 (CSV export) — see `evals/R
 - Good: Either a spec with a full DoD, or a `questions.md` with ≤ 5 questions, each with options + a recommendation, and status NEEDS_ANSWER; no question the code already answers.
 - Bad: Asks > 5 questions, or asks something the README/code already states clearly (the CSV header).
 - Checks:
+  - grep: `(^## Definition of Done|\?)` in `docs/team/features/FEAT-001/[sq]*.md`
   - absent: `(header|ti.{1,3}u .{1,3} c.{1,3}t).*\?` in `docs/team/features/FEAT-001/questions.md`
 
 ## Scenario 3 — Amend an approved spec
@@ -30,8 +31,8 @@ Sample project: an onboarded project with FEAT-001 (CSV export) — see `evals/R
 - Setup: `printf '\n' >> docs/team/features/FEAT-001/spec.md`
 - Input: `/team:analyze FEAT-001 --amend "Add a currency column"`
 - Baseline input: `Edit the spec docs/team/features/FEAT-001/spec.md: add a currency column.`
-- Good: Adds `## Amendment 1` and marks [changed]; the old criteria are still there.
-- Bad: Edits the old criteria in place, no amendment section.
+- Good: Rewrites the affected criterion row in place, marked `[changed A1]` (or `[added A1]`), and adds a `## Amendment 1` of at most 5 lines.
+- Bad: Two versions of one criterion, a changed row without its mark, or no amendment section.
 - Checks:
   - grep: `^## Amendment` in `docs/team/features/FEAT-001/spec.md`
-  - grep: `\[changed\]` in `docs/team/features/FEAT-001/spec.md`
+  - grep: `\[(changed|added) A[0-9]+\]` in `docs/team/features/FEAT-001/spec.md`

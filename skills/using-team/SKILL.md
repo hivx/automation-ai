@@ -1,16 +1,16 @@
 ---
 name: using-team
-description: Use when starting any non-trivial work in a project that has the team, before acting or asking a clarifying question: check for a matching skill and playbook.
+description: Use when starting any non-trivial work in a project that has the team, before acting or asking a clarifying question, to find the matching skill and playbook.
 ---
 
 # Use the right skill before doing it yourself
 
 ## Overview
-The team works from `/team:*` skills and playbooks, not from memory. This skill is preloaded for team-leader and tech-lead; **other subagents do not rediscover skills**, they use only the skill they were given.
+The team works from `/team:*` skills and playbooks, not from memory. Preloaded for team-leader and tech-lead; **other subagents do not rediscover skills**, they use only the skill they were given.
 
 ## Process
 1. Before any non-trivial work, even before Explore, classify it:
-   a question → answer it yourself (progress → `/team:status`), no intake, no agent; a change → `/team:intake` (trivial → playbook quick, one dev); repo without a profile → `/team:takeover`; spec needed → `/team:analyze`; change to an approved spec → `/team:analyze --amend`; spec/design exists → `/team:plan`; tasks exist → `/team:build`.
+   a question → answer it yourself (progress → `/team:status`), no intake, no agent; a change → `/team:intake`, then what `team.py next <ID>` prints: size S/M → `/team:direct`, built in this session (ADJ-44); size L or "use the team" → `/team:analyze` → `/team:plan` → `/team:build`; repo without a profile → `/team:takeover`.
 2. List the temp skills in `.claude/skills/` (see `docs/team/skills-registry.md`). Priority: the human's words > kit process skills > temp skills > default behavior.
 3. If `<kit>/workflows/` has a playbook for this kind of work (`<kit>` = contents of `.team/plugin_root`) → follow its chain; skills govern the detailed steps. If they disagree → follow the skill and report it with `/team:feedback`.
 4. Several skills match → run them one after another and record the whole chain; never blend two processes.

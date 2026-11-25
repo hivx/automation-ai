@@ -1,16 +1,17 @@
-# Patterns for scanning the staged part for secrets
+# Reading a `secret` finding of diff-guard
 
-Run on `git diff --staged` (added lines only, starting with `+`). Any hit → stop; record `file:line`, NEVER copy the value.
+`python3 "<kit>/scripts/diff-guard.py" --staged` scans every added line, documents included, and prints the location and the pattern name, never the value. The patterns live only in that script (`SECRETS`); add one there with a test in the kit's `scripts/tests/test_diff_guard.sh`.
 
-| Pattern (regex, case-insensitive) | Catches |
+| Pattern name | Catches |
 |---|---|
-| `(password|passwd|pwd)\s*[:=]\s*['"][^'"]{4,}` | Hard-coded passwords |
-| `(secret|token|api[_-]?key|access[_-]?key)\s*[:=]\s*['"][^'"]{8,}` | Keys, tokens |
-| `-----BEGIN [A-Z ]*PRIVATE KEY-----` | Private keys |
-| `AKIA[0-9A-Z]{16}` | AWS-style access keys |
-| `gh[pousr]_[A-Za-z0-9]{30,}` | GitHub tokens |
-| `xox[baprs]-[A-Za-z0-9-]{10,}` | Slack tokens |
-| `://[^/\s:@]+:[^/\s@]+@` | Passwords in URLs |
+| `password` | a hard-coded password assignment |
+| `key-or-token` | a quoted secret, token or API/access key |
+| `private-key` | the header of a private key |
+| `aws-access-key` | AWS-style access keys |
+| `github-token` | GitHub tokens |
+| `slack-token` | Slack tokens |
+| `password-in-url` | user:password inside a URL |
 
-Example command: `git diff --staged | grep -nE '^\+' | grep -iE '<pattern>'`.
-False positives (sample values in tests, examples in docs) → record the reason in the report; never turn the scan off.
+- A real secret → stop; report `file:line` and the pattern name. It is already in the working copy, so it must be rotated, not only removed (STD-SEC-8).
+- A false positive (a sample value in a test, a placeholder in a document) → one line in the report: the location and why it is not a secret. Never rewrite the line only to dodge the pattern, and never skip the scan.
+- The scan sees one line at a time: a secret split over lines, or read from a file, is still yours to notice when you reread the diff.

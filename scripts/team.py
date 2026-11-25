@@ -6,13 +6,15 @@ Subcommands:
   next <ID>                             the next skill command
   wave                                  the features the team-leader can dispatch together now, one agent per
                                         feature, capped by limits.headcount[role] (max_parallel_dev for dev);
-                                        builds whose tasks.md `files:` overlap go one at a time; each build
-                                        gets its share of the team-wide dev and reviewer headcount
+                                        items whose tasks.md `files:` overlap go one at a time; a direct-lane item
+                                        with slices takes one dev; each build gets its share of the remaining
+                                        team-wide dev and reviewer headcount
   docs [<ID>...]                        lean docs (ADJ-41): stray files in docs/team/features/<ID>/, artifacts over
                                         their KB budget (limits.doc_kb), criteria over limits.max_criteria, journal
                                         size; exit 1 when any problem
   docs --path P [--bytes N]             may P be written with N bytes? prints the rule, exit 1 if not
   docs --hook                           the same for the PreToolUse Write/Edit JSON on stdin (protect.sh)
+  read-back <ID>                        the Read-back block of a direct item (hook read-back.sh); exit 1 when none
   metrics                               aggregate docs/team/metrics/runs.jsonl by agent/skill/size
   scorecard                             write docs/team/metrics/scorecard.json
 Session lanes (several Claude sessions on one project; rules: handbook/sessions.md):
@@ -25,12 +27,13 @@ Session lanes (several Claude sessions on one project; rules: handbook/sessions.
   new-id <FEAT|BUG|CHG|...>             next free ID, created atomically and claimed for this session
   busy <path> [--claim]                 exit 4 when another live session holds <path> (hooks); --claim records a
                                         main-tree edit for 30 min
-Common flags: --root DIR (default $CLAUDE_PROJECT_DIR or the current directory), --json,
+Common flags: --root DIR (default $CLAUDE_PROJECT_DIR or the current directory; inside an item worktree, the main tree), --json,
   --session SID (default $CLAUDE_CODE_SESSION_ID).
 
 Stages (SPEC §4): intaken → specified → [researched] → [architected] → [designed] → planned
 → built → verified → released. An enabled gate without `Approved-by:` (G5: `Approved-by-prod:`) blocks
-EVERY later stage, even when later artifacts already exist. Size S skips G1, G3 (ADJ-09);
+EVERY later stage, even when later artifacts already exist. Size S skips G1, G3 (ADJ-09); a direct-lane item
+(intake `Lane: direct`, size S/M, ADJ-44) has no spec/plan artifacts and keeps only G4 and G5;
 the refactor and data-migration playbooks always enable G2b (ADJ-16).
 Intake labels are read in English (`Size:`, `Mode:`, `Verdict:`) and, for older projects, in Vietnamese.
 """
@@ -55,6 +58,7 @@ TASK = re.compile(r"^\s*-\s*\[( |x|X)\]\s*[*_`]*(T\d+)\b(.*)$", re.M)
 LEGACY_INTAKE = "ti\u1ebfp nh\u1eadn"                            # title prefix "intake"
 LEGACY_REQUEST = ("Y\u00eau c\u1ea7u", "Y\u00eau c\u1ea7u g\u1ed1c")      # "Request", "Original request"
 LEGACY_SIZE, LEGACY_MODE = "c\u1ee1", "ch\u1ebf \u0111\u1ed9"          # "Size", "Mode"
+VI_READ_BACK = "\u0110\u1ecdc l\u1ea1i y\u00eau c\u1ea7u"            # heading of the Vietnamese intake template
 LEGACY_VERDICT = "ph\u00e1n quy\u1ebft"                          # "Verdict"
 
 
@@ -125,7 +129,7 @@ DOC_FILES = {"intake.md": "intake", "questions.md": "questions", "spec.md": "spe
              "arch-impact.md": "arch-impact", "design.md": "design", "plan.md": "plan", "tasks.md": "tasks",
              "acceptance.md": "acceptance", "asbuilt.md": "asbuilt", "pr-body.md": "pr-body"}
 DOC_PATTERNS = [(re.compile(r"^review-\d+\.md$"), "review"), (re.compile(r"^source-[\w.-]+$"), "source")]
-DOC_KB = {"intake": 6, "questions": 6, "spec": {"S": 6, "M": 15, "L": 25}, "research": 20, "arch-impact": 15,
+DOC_KB = {"intake": 8, "questions": 6, "spec": {"S": 6, "M": 15, "L": 25}, "research": 20, "arch-impact": 15,
           "design": {"S": 15, "M": 30, "L": 50}, "plan": 12, "tasks": 12, "review": 6, "acceptance": 15,
           "asbuilt": 10, "pr-body": 6, "source": None, "journal": 20}
 MAX_CRITERIA = {"S": 5, "M": 12, "L": 24}
@@ -140,7 +144,20 @@ FOLD_INTO = [(r"\.(patch|diff)$", "git itself (`git diff`), never a file"),
              (r"", "the return message, or an in-place edit of the artifact it belongs to")]
 NO_SPEC_PLAYBOOKS = {"bug-fix", "hotfix", "refactor", "dependency-upgrade", "spike", "ci-fix", "docs-only", "quick"}
 NO_PLAN_PLAYBOOKS = {"bug-fix", "hotfix", "refactor", "quick"}
-# Right-sized chains (ADJ-36): quick = one dev, done when its task is ticked; size S = acceptance inside build, no As-Built.
+# Right-sized chains (ADJ-36): quick = no review, done when its task is ticked; size S = acceptance inside build, no As-Built.
+# Direct lane (ADJ-44): the main session builds size S/M itself (skill direct). Artifacts: intake.md (read-back, criteria,
+# approach), tasks.md, acceptance.md. Gates: G4, G5. An intake without a `Lane:` line is an older item: the team chain.
+DIRECT_PLAYBOOKS = {"new-feature", "change-request", "bug-fix", "hotfix", "quick"}
+DIRECT_SIZES = {"S", "M"}
+
+
+def lane_of(intake, playbook, size):
+    """`direct` when the intake says so and the work fits that lane (quick always does), else `team`."""
+    if playbook == "quick":
+        return "direct"
+    m = re.search(r"(?im)^\s*(?:[-*]\s*)?\**Lane\**\s*:\**\s*`?(direct|team)\b", intake or "")
+    ok = m and m.group(1).lower() == "direct" and playbook in DIRECT_PLAYBOOKS and size in DIRECT_SIZES
+    return "direct" if ok else "team"
 
 
 def delivered_in(root, fid):
@@ -183,6 +200,10 @@ def feature_state(root, fid, cfg, held=None):
         gates_cfg["G1_spec"] = False
         gates_cfg["G3_plan"] = False
         gates_cfg["G2b_design"] = gates_cfg.get("G2b_design", False) and playbook in ("refactor", "data-migration")
+    build_lane = lane_of(intake, playbook, size)
+    direct = build_lane == "direct" and playbook != "quick"
+    if direct:  # no spec, architecture, design or plan artifact to approve (ADJ-44)
+        gates_cfg.update(G1_spec=False, G2_arch=False, G2b_design=False, G3_plan=False)
 
     tasks = TASK.findall(art["tasks.md"] or "")
     done = [t for t in tasks if t[0].lower() == "x"]
@@ -206,6 +227,8 @@ def feature_state(root, fid, cfg, held=None):
         optional.add("specified")
     if playbook in NO_PLAN_PLAYBOOKS:  # chain without plan: one-task build / clean writes tasks.md (K-47)
         optional.add("planned")
+    if direct:
+        optional |= {"specified", "planned"}
     order = ["intaken", "specified", "researched", "architected", "designed", "planned", "built", "verified", "released"]
     gate_of = {s: (g, f) for s, g, f in GATES}
     stage, status, gate, wfile = "", "READY", "", ""
@@ -239,12 +262,14 @@ def feature_state(root, fid, cfg, held=None):
             status, wfile = "DESIGN_DEFECT", "acceptance.md"
         elif stage == "released":
             status = "RELEASED"
-    delivered = delivered_in(root, fid) if status == "READY" and stage == "verified" else ""
+    done_here = (status == "READY" and (stage == "verified" or (playbook == "quick" and stage == "built"))
+                 or direct and status == "WAITING_FOR_APPROVAL" and gate == "G4_uat")  # the human's merge is the G4 answer
+    delivered = delivered_in(root, fid) if done_here else ""
     if delivered:  # the lead already has it (ADJ-43): not pending work
-        status = "DELIVERED"
+        status, gate, wfile = "DELIVERED", "", ""
     lane = (held or {}).get(fid) or {}
     st = dict(id=fid, title=title_of(fid, art["intake.md"], art["spec.md"]), playbook=playbook or "—",
-              size=size or "—", mode=mode or "—", stage=stage or "—", status=status, gate=gate,
+              size=size or "—", lane=build_lane, mode=mode or "—", stage=stage or "—", status=status, gate=gate,
               waiting_file=f"docs/team/features/{fid}/{wfile}" if wfile else "",
               blocked_later=later, tasks_done=len(done), tasks_total=len(tasks), delivered_in=delivered,
               g5_approved=approved(art["asbuilt.md"], prod=True), has_asbuilt=art["asbuilt.md"] is not None,
@@ -256,14 +281,19 @@ def feature_state(root, fid, cfg, held=None):
 
 def next_cmd(st, cond):
     fid, s, pb, size = st["id"], st["stage"], st["playbook"], st["size"]
+    build = f"/team:direct {fid}" if st["lane"] == "direct" else f"/team:build {fid}"
+    if st["status"] == "WAITING_FOR_APPROVAL" and st["lane"] == "direct":  # only G4 applies here; a merge on their word answers it
+        return f"Try it ({st['waiting_file']}), then say merge; or add `Approved-by: <name> <YYYY-MM-DD>` there for /team:pr {fid}"
     if st["status"] == "WAITING_FOR_APPROVAL":
         return f"Approve {st['waiting_file']} ({st['gate']}): add `Approved-by: <name> <YYYY-MM-DD>`, then /team:run {fid}"
     if st["status"] == "WAITING_FOR_ANSWER":
         return f"Answer {st['waiting_file']}, then /team:run {fid}"
     if st["status"] == "BLOCKED":
-        return f"Unblock {st['waiting_file']}, then /team:build {fid}"
+        return f"Unblock {st['waiting_file']}, then {build}"
     if st["status"] == "REWORK":
-        return f"/team:build {fid}"
+        return build
+    if st["status"] == "DESIGN_DEFECT" and st["lane"] == "direct":
+        return build
     if st["status"] == "DESIGN_DEFECT":
         return f"/team:design {fid}"
     if st["status"] == "DELIVERED":
@@ -273,12 +303,14 @@ def next_cmd(st, cond):
     if pb == "quick":
         if s == "built":
             return f"Done: branch team/{fid} is ready — merge it, or /team:pr {fid}"
-        return f"team-leader calls one dev (playbook quick) for {fid}"
+        return build
+    if st["lane"] == "direct" and s in ("intaken", "specified", "researched", "architected", "designed", "planned", "built"):
+        return build
     if s == "intaken":
         return {"bug-fix": f"/team:build {fid}", "hotfix": f"/team:build {fid}",
                 "refactor": f"/team:design {fid} --short", "dependency-upgrade": f"/team:research {fid}",
                 "integration": f"/team:research {fid}", "spike": f"/team:research {fid}",
-                "ci-fix": "/team:ci fix", "change-request": f"/team:analyze {fid} --amend",
+                "ci-fix": "/team:ci fix",
                 "docs-only": f"team-leader hands off to writer (playbook docs-only), then /team:pr {fid}"}.get(pb, f"/team:analyze {fid}")
     if s == "specified":
         if not cond["researched"] and pb in ("integration", "dependency-upgrade", "new-project"):
@@ -289,7 +321,7 @@ def next_cmd(st, cond):
             return f"/team:architect {fid}"
         if pb == "client-docs":
             return f"team-leader hands off to writer (playbook client-docs), then /team:pr {fid}"
-        if size == "M" and pb == "new-feature":  # ADJ-43: the plan carries the design at size M
+        if size == "M" and pb in ("new-feature", "change-request"):  # ADJ-43/44: the plan carries the design at size M
             return f"/team:plan {fid}"
         return f"/team:design {fid}"
     if s == "researched":
@@ -299,7 +331,7 @@ def next_cmd(st, cond):
             return f"/team:plan {fid}"
         if size == "L" or pb in ("integration", "new-project"):
             return f"/team:architect {fid}"
-        if size == "M" and pb == "new-feature":
+        if size == "M" and pb in ("new-feature", "change-request"):
             return f"/team:plan {fid}"
         return f"/team:design {fid}"
     if s == "architected":
@@ -311,7 +343,7 @@ def next_cmd(st, cond):
     if s == "built":
         return f"/team:verify {fid}"
     if s == "verified":
-        if size == "S" and not st["has_asbuilt"]:  # size S: no As-Built; pr writes a short body itself
+        if (size == "S" or st["lane"] == "direct") and not st["has_asbuilt"]:  # no As-Built: pr writes a short body itself
             return f"/team:pr {fid}, then /team:release {fid}"
         if not st["has_asbuilt"]:
             return f"/team:asbuilt {fid}"
@@ -340,7 +372,7 @@ def headcount(cfg):
 def skill_meta(name):
     """(role, human_only) of a kit skill, read from its frontmatter."""
     paths = [os.path.join(kit_dir(), "skills", name, "SKILL.md"),  # plugin
-             os.path.join(os.path.dirname(kit_dir()), "skills", name, "SKILL.md")]  # local install: .claude/skills
+             os.path.join(os.path.dirname(kit_dir()), "skills", f"team-{name}", "SKILL.md")]  # local install: .claude/skills
     text = header(next((t for t in map(read, paths) if t), ""), 15)
     m = re.search(r"(?m)^agent:\s*(?:team:)?([a-z-]+)", text)
     return (m.group(1) if m else "team-leader"), bool(re.search(r"(?m)^disable-model-invocation:\s*true", text))
@@ -368,23 +400,31 @@ def wave(root, cfg, rows):
             continue
         skill = m.group(1)
         role, human_only = skill_meta(skill)
+        if skill == "direct":  # ADJ-44: several direct items at once = one dev each, after the team-leader's read-back
+            role = "dev"
+            if not r["tasks_total"]:
+                held.append(dict(id=r["id"], reason="no tasks.md yet (read-back first)", next=r["next"]))
+                continue
+            if r["stage"] == "built":
+                held.append(dict(id=r["id"], reason="team-leader step (review, Try it, acceptance)", next=r["next"]))
+                continue
         if human_only:
             held.append(dict(id=r["id"], reason="human-only skill", next=r["next"]))
             continue
         if used.get(role, 0) >= hc.get(role, 1):
             held.append(dict(id=r["id"], reason=f"headcount {role}={hc.get(role, 1)} in use", next=r["next"]))
             continue
-        files = task_files(root, r["id"]) if skill == "build" else set()
+        files = task_files(root, r["id"]) if skill in ("build", "direct") else set()
         if files & busy:
-            held.append(dict(id=r["id"], reason="shares files with a build in this wave: " + ", ".join(sorted(files & busy)[:3]),
+            held.append(dict(id=r["id"], reason="shares files with work in this wave: " + ", ".join(sorted(files & busy)[:3]),
                              next=r["next"]))
             continue
         busy |= files
         used[role] = used.get(role, 0) + 1
         picked.append(dict(id=r["id"], skill=skill, role=role, args=(r["id"] + m.group(3)).strip(), command=m.group(0).strip()))
     builds = [d for d in picked if d["role"] == "tech-lead" and d["skill"] == "build"]
-    for d in builds:  # dev and reviewer headcount is team-wide: split it between the builds of this wave
-        d["devs"] = max(1, hc.get("dev", 1) // len(builds))
+    for d in builds:  # dev and reviewer headcount is team-wide: split what the direct items leave between the builds
+        d["devs"] = max(1, (hc.get("dev", 1) - used.get("dev", 0)) // len(builds))
         d["reviewers"] = max(1, hc.get("reviewer", 1) // len(builds))
     return dict(dispatch=picked, held=held, headcount=hc)
 
@@ -481,9 +521,10 @@ def doc_problems(root, cfg, fid):
         out.append(("over", f"{len(reviews)} review file(s) > {doc_cap(cfg, 'review', size)} KB: {shown(reviews)}"))
     for hint, names in stray.items():
         out.append(("stray", f"{len(names)} file(s) {shown(names)} → {hint}"))
-    n, cap = criteria_count(read(os.path.join(d, "spec.md"))), criteria_cap(cfg, size)
+    intake, spec = read(os.path.join(d, "intake.md")), read(os.path.join(d, "spec.md"))
+    n, cap, where = criteria_count(spec or intake), criteria_cap(cfg, size), "spec.md" if spec else "intake.md"
     if cap and n > cap:
-        out.append(("criteria", f"spec.md {n} criteria > {cap} → split into features (analyze: check the volume)"))
+        out.append(("criteria", f"{where} {n} criteria > {cap} → split into features (analyze: check the volume)"))
     jdir, extra = os.path.join(root, "docs", "team", "journal"), []
     for name in sorted(os.listdir(jdir)) if os.path.isdir(jdir) else []:
         if name == f"{fid}.md":
@@ -822,6 +863,12 @@ def claim(root, cfg, sid, item, opt):
                 what = f" {opt['task']}" if opt.get("task") else ""
                 print(f"claimed {item}{what}" + (f" stage {opt['stage']}" if opt.get("stage") else "")
                       + (f": {', '.join(files)}" if files else "") + f" (session {short(sid)})")
+                direct, block = read_back(root, item) if opt.get("task") and files else (False, "")
+                if direct and not block:
+                    print(f"no Read-back in intake.md of {item}: write it and say it to the human before the first edit.")
+                elif direct:
+                    print("Read-back NOT shown by this command: type it as your next message before the first edit "
+                          "(the human sees neither files nor tool output).")
                 return 0
             save_lane(root, me)
         if time.time() >= deadline:
@@ -831,6 +878,17 @@ def claim(root, cfg, sid, item, opt):
             print("Same file → one at a time: start another ready task now; retry this one next round (or --wait SEC).")
             return 4
         time.sleep(min(5.0, max(0.5, deadline - time.time())))
+
+
+def read_back(root, item):
+    """(is direct, Read-back block) of an item; the block is '' while it is missing or still the template (ADJ-44)."""
+    intake = read(os.path.join(root, "docs", "team", "features", item, "intake.md")) or ""
+    pb = re.search(r"(?i)playbook\**\s*:\**\s*\[?`?([a-z][a-z-]*)", intake)
+    if lane_of(intake, pb.group(1).lower() if pb else "", intake_size(intake)) != "direct":
+        return False, ""
+    m = re.search(rf"(?ms)^##\s+(?:Read-back|{VI_READ_BACK})\s*$(.*?)(?=^##\s|\Z)", intake)
+    body = re.sub(r"(?s)<!--.*?-->", "", m.group(1)).strip() if m else ""
+    return True, "" if re.search(r":\s*\"?<[^>]*>", body) else body
 
 
 def release(root, cfg, sid, item, opt):
@@ -1001,9 +1059,19 @@ def lane_args(rest):
 LANE_SUBS = ("claim", "release", "sessions", "new-id", "busy")
 
 
+def project_root(given=None):
+    """--root, else $CLAUDE_PROJECT_DIR or the current directory; run from inside an item worktree → the main tree,
+    where docs/team and .team live (a session in the direct lane works from its worktree, ADJ-44)."""
+    if given:
+        return os.path.abspath(given)
+    root = os.path.abspath(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    m = re.match(r"(.+?)/\.claude/worktrees/[^/]+(?:/|$)", root.replace(os.sep, "/"))
+    return m.group(1) if m and os.path.isdir(os.path.join(m.group(1), ".team")) else root
+
+
 def lane_main(sub, rest):
     opt, pos = lane_args(rest)
-    root = os.path.abspath(opt.get("root") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    root = project_root(opt.get("root"))
     cfg = config(root)
     sid = opt.get("session") or os.environ.get("CLAUDE_CODE_SESSION_ID") or "manual"
     if sub == "sessions":
@@ -1035,7 +1103,11 @@ def main(argv):
     sub, rest = argv[0], argv[1:]
     if sub in LANE_SUBS:
         return lane_main(sub, rest)
-    root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    if sub == "read-back":  # read-back.sh (hook): prints the block of a direct item, exit 1 when there is none
+        opt, pos = lane_args(rest)
+        block = read_back(project_root(opt.get("root")), pos[0])[1] if pos else ""
+        print(block, end="\n" if block else "")
+        return 0 if block else 1
     flags, pos, opt, i = set(), [], {}, 0
     while i < len(rest):
         if rest[i] in ("--root", "--path", "--bytes") and i + 1 < len(rest):
@@ -1043,7 +1115,7 @@ def main(argv):
             continue
         (flags.add if rest[i].startswith("--") else pos.append)(rest[i])
         i += 1
-    root = os.path.abspath(opt.get("--root", root))
+    root = project_root(opt.get("--root"))
     as_json = "--json" in flags
     cfg = config(root)
     if sub == "docs":

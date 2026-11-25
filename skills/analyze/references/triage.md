@@ -12,6 +12,13 @@ For each section: fill it from the intake, README, glossary and Explore first; i
 | NFR | Performance, security, availability, accessibility, regulation | "How slow is unacceptable?" | Adjectives without numbers |
 | Acceptance criteria | One criterion per behavior, a check command/step, the expected output | "How will you check it before you accept it?" | A criterion with no way to check it |
 
+## Split test (step 9)
+| Question about a part of the request | Yes → |
+|---|---|
+| Can the requester accept it on its own? | its own ID |
+| Can it be cut without rewriting the other parts? | its own ID |
+| Does it need another part merged first? | it comes after that one; its intake waits for the merge |
+
 ## Turn adjectives into numbers
 | Adjective | Rewritten sentence | How to check |
 |---|---|---|

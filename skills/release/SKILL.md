@@ -51,10 +51,10 @@ Run and paste each command; if one condition fails → stop, print what is missi
    3. Record the version currently running on staging BEFORE the deploy (the rollback target).
    4. `deploy.staging` → `deploy.smoke`; paste the exit codes and output.
 5. **Read devops' result.** Green smoke → step 6. Red smoke → devops PROPOSES a rollback to the version recorded in step 4.3; team-leader informs the human and writes the journal; stop. Never redeploy to "try once more".
-6. **UAT stop point.** Print for the human the UAT list = the criteria in `spec.md` + the "What to do" part of the release notes, and the next command. The state stops here; the skill ends.
+6. **UAT stop point.** Print for the human the ≤ 3 steps of `acceptance.md` § Try it ("For you") + the "What to do" part of the release notes, and the next command; never the whole criteria list, qa ran it. The state stops here; the skill ends.
 7. **Prod: preconditions.** The first 20 lines of `asbuilt.md` contain `Approved-by-prod: <name> <YYYY-MM-DD>` (with a date). If `approvers.G5_prod` is non-empty → the name must be in that list. Missing → STOP and print the G5 approval instructions. There is no "urgent" exception — hotfix included.
 8. **Prod: recheck before touching anything.** `gh pr checks` is still green on the tagged commit; the `## Rollback` section exists; if `deploy.prod_requires_reviewer` is true → prod must be reached through a CI job with an environment that requires a reviewer, or by the human running the command; devops only triggers, never operates by hand on prod data or infrastructure (STD-OPS-7).
-9. **Hand off `deploy-prod` to devops**: trigger exactly the pipeline/command in `docs/team/ci.md` → `deploy.smoke` on prod; paste the exit code. If the design has a log/metric for the new path (STD-OPS-5) → paste one line proving the feature is running.
+9. **Hand off `deploy-prod` to devops**: trigger exactly the pipeline/command in `docs/team/ci.md` → `deploy.smoke` on prod; paste the exit code. Green → print the same ≤ 3 Try it steps for the human to walk once on prod. If the design has a log/metric for the new path (STD-OPS-5) → paste one line proving the feature is running.
 10. **Red prod smoke** → devops proposes a rollback immediately (command from `## Rollback`); the human decides and runs it under the prod rules. The journal records the incident; open `docs/team/defects.md` if needed. Stop.
 11. **Green** → devops adds the line `Released: <tag> <YYYY-MM-DD>` to `asbuilt.md` (the template reserves the spot). Check: `team.py status <ID>` reports `released`; `git tag -l <tag>` lists it.
 12. **Journal and metrics.** One journal line: tag, staging/prod, smoke, duration; `bash "<kit>/scripts/log-run.sh" --skill release --result <released|staging|stopped>`.
@@ -67,7 +67,7 @@ Run and paste each command; if one condition fails → stop, print what is missi
   Tag: v1.5.0 (minor: Added 1 in CHANGELOG). PR #87 merged, CI green.
   deploy.staging exit 0; deploy.smoke exit 0 ("12 checks ok")
   Rollback: to v1.4.2 with the command in docs/team/ci.md (verified 2026-11-02)
-  UAT: AC-1..AC-5 in spec.md + OTP_TTL config change
+  UAT (acceptance.md § Try it): 1. sign out 2. sign in with the mailed code 3. reuse the code, expect a refusal. To do: OTP_TTL config change
   Next: add `Approved-by-prod: <name> <date>` to asbuilt.md, then /team:release FEAT-014 prod
   ```
 

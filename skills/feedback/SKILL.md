@@ -1,6 +1,6 @@
 ---
 name: feedback
-description: Use when the human or a role wants to record feedback on one of the team's agents or skills: good, slow, wrong, hard to use.
+description: Use when the human or a role wants to record feedback on one of the team's agents or skills (good, slow, wrong, hard to use).
 argument-hint: "<agent|skill> <1-5> \"<comment>\" [<ID>]"
 allowed-tools: Bash(jq *) Bash(cat *) Bash(date *) Bash(mkdir *) Bash(tail *)
 ---

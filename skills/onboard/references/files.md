@@ -7,6 +7,7 @@
 | `CLAUDE.md` team block | `<kit>/templates/project/CLAUDE.md.tmpl` | Insert/replace the block between `<!-- team:start -->` and `<!-- team:end -->`; ≤ 25 lines, at the end |
 | `CLAUDE.md` project block | `<kit>/templates/artifacts/claude-md.md` (or `vi/`), filled from the takeover reports and the profile | Between `<!-- project:start -->` and `<!-- project:end -->`, above the team block; present → skip; an old CLAUDE.md is adopted into it (one reason row per cut or corrected line in `onboarding.md`); ≤ 150 lines; `scripts/check-claude-md.py` → 0 problems |
 | `.claude/settings.json` | `<kit>/templates/project/claude/settings.json.tmpl` | `render.py --json --merge-into`: existing values win; arrays are unioned, duplicates dropped |
+| `.claude/settings.json` → `enabledPlugins.<plugin>: false` | `.team/session/router-off.json` (written by step 6) | Only after the human says yes; an existing `true` wins and becomes manual work |
 | `.claude/settings.local.json` | `<kit>/templates/project/claude/settings.local.json.tmpl` | As above; holds `Read(//<kit>/**)` for this machine only (not committed) |
 | `.claude/rules/*.md` | `<kit>/templates/project/claude/rules/*.tmpl` | Never overwrite an existing file |
 | `.github/workflows/team-ci.yml`, `team-feature.yml` | `<kit>/templates/project/github/workflows/` | Only when `ci.provider` = `github` |

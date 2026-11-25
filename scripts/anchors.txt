@@ -33,6 +33,9 @@ team/<id>-<slug>	nhóm/ | đội/
 feat|fix|refactor|docs|test|chore|ci|build|perf	tính-năng( | sửa( | tài-liệu(
 Playbook:	Kịch bản:
 Size:
+Lane:	Làn:
+Base:
+Cause:
 Mode:
 ## Feature	## Tính năng
 ## Why	## Vì sao

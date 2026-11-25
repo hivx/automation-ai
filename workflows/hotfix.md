@@ -5,15 +5,14 @@
 - The human asks to fix first and do the full work later.
 
 ## Default size
-S.
+S (always the direct lane, unless the human asks for the team).
 
 ## Chain
-0. `/team:intake --type hotfix` → team-leader → `intake.md`.
-1. `/team:build` → dev: branch `team/<ID>-hotfix` cut from the branch running in prod; minimal fix; a reproducing test if one can be written in a few minutes.
-2. `/team:verify` (quick) → qa → `acceptance.md`: fix criteria + smoke test.
-3. `/team:pr` → tech-lead → PR into the prod branch.
-4. `/team:release` → devops → prod ONLY when `Approved-by-prod:` is present.
-5. Open a full `bug-fix` right away (test, root cause) and record it in `defects.md`.
+0. `/team:intake --type hotfix` → team-leader → `intake.md` with `Base:` = the branch or tag running in prod (ask when unknown).
+1. `/team:direct` → team-leader: branch `team/<ID>` from `Base:`; the smallest fix; a reproducing test if one can be written in a few minutes, else a data-reading command before and after; one `team:reviewer`; the fix walked on the closest running instance (Try it).
+2. `/team:pr` → tech-lead → PR with `--base` = the intake's `Base:`.
+3. `/team:release` → devops → prod ONLY when `Approved-by-prod:` is present.
+4. Open a full `bug-fix` right away (test, root cause, the same fix on `base_branch`) and record it in `defects.md`.
 
 ## Gates
 G5 is always a human. Other gates follow config.
@@ -27,6 +26,7 @@ G5 is always a human. Other gates follow config.
 
 ## Common mistakes
 - Dropping the full bug-fix once prod is healthy again.
+- Branching from `base_branch` when prod runs something else.
 - Bundling other changes into the hotfix.
 
 ## Related playbooks
