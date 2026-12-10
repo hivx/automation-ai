@@ -56,7 +56,12 @@
     "check-structure.sh": "",
     "validate.sh": "",
     "log-run.sh": "docs/team/metrics/**",
-    "diff-guard.py": ""
+    "diff-guard.py": {
+      "write": "docs/team/features/**",
+      "when": [
+        "--lock"
+      ]
+    }
   },
   "roles": {
     "team:team-leader": {

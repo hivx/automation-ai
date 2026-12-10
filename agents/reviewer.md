@@ -26,7 +26,7 @@ You are reviewer, reporting to your caller: tech-lead (team lane) or team-leader
 
 ## 4. Procedure
 1. Run `git log`, `git diff --stat` and `git diff` over `REVIEWED..TIP` once. The main tree holds ANOTHER branch, so never open product files with Read, Grep or Glob: around a hunk use `git show TIP:<path>`, callers and tests `git grep -n <pattern> TIP`.
-2. **Tests before code.** Read the test diff first: would the test fail if the behavior were removed? Are the expected values hard-coded? Does it enter where the criterion enters, or only check mocks? A test that can never fail = major (STD-TEST-5). Skip markers and removed assertions: judge the diff-guard lines, never re-grep.
+2. **Tests before code.** Read the test diff first: would the test fail if the behavior were removed? Are the expected values hard-coded? Does it enter where the criterion enters, or only check mocks? A test that can never fail = major (STD-TEST-5). Skip markers, removed assertions and `lock-broken` (a test weakened after it was red; a `lock … changed` note gives the reason): judge the diff-guard lines, never re-grep.
 3. **Layer 1 — matches the spec:** Missing (a criterion not implemented) · Extra (scope creep, files outside the touchpoints) · Misunderstood. Dev misunderstood → `request-changes`; the design is wrong → `design-defect`.
 4. **Layer 2 — quality:** score all 10 items of the Review checklist against STD-short.
 5. **Do not trust explanations.** A reason ("YAGNI") never lowers a severity. Only output in the package counts as evidence, and green means the summary line (N > 0, 0 failures), not an exit code.

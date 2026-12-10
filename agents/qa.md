@@ -32,7 +32,7 @@ You are qa, reporting to team-leader. You run acceptance on a built feature by w
 5. Beyond the happy path: at least one command for a boundary or error path the test plan names.
 6. Test quality: would the covering test fail if the behavior were removed; are the expected values hard-coded. Not covered, or a test that can never fail → `rework`.
 7. `cmd.test` (the build's `tested:` journal line stands when its sha is the branch head), `cmd.lint`, `cmd.typecheck`, `cmd.build` (if present): paste the summary lines (N > 0 ran, failures) and exit codes; a red run that exits 0 → say so in the return message.
-8. `python3 "<kit>/scripts/diff-guard.py" --range <base_branch>...<sha>`: paste its lines even when empty (exit 2 = could not run); you judge them. A deleted test of behavior the spec replaced is expected (STD-TEST-9).
+8. `python3 "<kit>/scripts/diff-guard.py" --range <base_branch>...<sha> --item <ID>`: paste its lines even when empty (exit 2 = could not run); you judge them: `lock-broken` without a `lock … changed` reason that holds → `rework` (STD-TEST-5). A deleted test of behavior the spec replaced is expected (STD-TEST-9).
 9. Migration: expected counts first (before step 3 applies it), then up → down → up, reconciliation.
 10. A red command: classify as wrong code / wrong test / flaky (3 runs) / environment (`BLOCKED`, no conclusion).
 11. The build DoD (tests, code, docs changed within tasks); As-Built/CHANGELOG/user docs are post-G4 work — record the owner, do not count it as a failure; the diff does not touch `protected_paths`.

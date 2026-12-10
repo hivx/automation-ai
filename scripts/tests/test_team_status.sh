@@ -207,5 +207,24 @@ if ! python3 -I "$KIT/scripts/team.py" docs FEAT-001 --root "$T" | grep -q "lib-
   pass=$((pass + 1)); echo "ok   docs <ID> stays per item (no project cache lines)"
 else failn=$((failn + 1)); echo "FAIL docs <ID> showed project cache lines"; fi
 
+# Spec form (K-118): checked by script, before G1 or the first slice.
+dk() { # dk <ID> <expected grep pattern | !pattern> <description>
+  local got; got="$(python3 -I "$KIT/scripts/team.py" docs "$1" --root "$T")"
+  if [[ $2 == !* ]]; then ! grep -q -- "${2#!}" <<<"$got"; else grep -q -- "$2" <<<"$got"; fi \
+    && { pass=$((pass + 1)); echo "ok   $3"; } || { failn=$((failn + 1)); echo "FAIL $3: $got"; }
+}
+F FEAT-090 intake.md "$(cat "$KIT/templates/artifacts/intake.md")"
+dk FEAT-090 '!spec ' "spec form: a team-lane intake with the template's criteria row is not flagged"
+F FEAT-091 intake.md "# Intake FEAT-091\n- Playbook: new-feature\n- Size: S\n- Lane: direct\n\n## Criteria\n| ID | Criterion | From | How to check |\n|---|---|---|---|\n| AC-1 | total shown | \"show the total\" | test_total |\n| AC-2 | rounding TBD | | — |\n"
+dk FEAT-091 'intake.md: no From quote in AC-2; no How to check in AC-2; TBD/??? 1 time(s)' "spec form: direct intake row without From, How to check, with TBD"
+F FEAT-092 spec.md "# Spec\n\n## Read-back\n- You asked: x\n\n| ID | Criterion | How to check |\n|---|---|---|\n| AC-1 | a | test_a |\n\n## Definition of Done\n- x\n"
+dk FEAT-092 '!spec ' "spec form: a 3-column table (older specs) needs no From"
+F FEAT-093 spec.md "# Spec\n\n| ID | Criterion | From | How to check |\n|---|---|---|---|\n| AC-1 | a | \"x\" | test_a |\n"
+dk FEAT-093 'spec.md: no Read-back section; no Definition of Done section' "spec form: spec.md without Read-back and DoD"
+F FEAT-093 acceptance.md "Verdict: accepted\n"
+dk FEAT-093 '!spec ' "spec form: not checked once the item is accepted"
+F FEAT-094 test-lock.json '{"item": "FEAT-094", "files": {}}'
+dk FEAT-094 '!stray' "lean docs: test-lock.json (diff-guard --lock) is an allowed artifact"
+
 echo "test_team_status: $pass passed, $failn failed"
 (( failn == 0 ))

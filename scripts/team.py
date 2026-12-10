@@ -11,7 +11,9 @@ Subcommands:
                                         team-wide dev and reviewer headcount
   docs [<ID>...]                        lean docs (ADJ-41): stray files in docs/team/features/<ID>/, artifacts over
                                         their KB budget (limits.doc_kb), criteria over limits.max_criteria, journal
-                                        size; with no ID, also research topics cached at several versions (K-116);
+                                        size, spec form (every AC with From and How to check, no TBD, Read-back
+                                        and DoD in spec.md; K-118); with no ID, also research topics cached at
+                                        several versions (K-116);
                                         exit 1 when any problem
   docs --path P [--bytes N]             may P be written with N bytes? prints the rule, exit 1 if not
   docs --hook                           the same for the PreToolUse Write/Edit JSON on stdin (protect.sh)
@@ -133,11 +135,12 @@ GATES = [("specified", "G1_spec", "spec.md"), ("architected", "G2_arch", "arch-i
 # of git, a ruling or a note: it belongs in a return message, a journal line or an in-place edit of its artifact.
 DOC_FILES = {"intake.md": "intake", "questions.md": "questions", "spec.md": "spec", "research.md": "research",
              "arch-impact.md": "arch-impact", "design.md": "design", "plan.md": "plan", "tasks.md": "tasks",
-             "acceptance.md": "acceptance", "asbuilt.md": "asbuilt", "pr-body.md": "pr-body"}
+             "acceptance.md": "acceptance", "asbuilt.md": "asbuilt", "pr-body.md": "pr-body",
+             "test-lock.json": "test-lock"}
 DOC_PATTERNS = [(re.compile(r"^review-\d+\.md$"), "review"), (re.compile(r"^source-[\w.-]+$"), "source")]
 DOC_KB = {"intake": 8, "questions": 6, "spec": {"S": 6, "M": 15, "L": 25}, "research": 20, "arch-impact": 15,
           "design": {"S": 15, "M": 30, "L": 50}, "plan": 12, "tasks": 12, "review": 6, "acceptance": 15,
-          "asbuilt": 10, "pr-body": 6, "source": None, "journal": 20}
+          "asbuilt": 10, "pr-body": 6, "source": None, "test-lock": None, "journal": 20}
 MAX_CRITERIA = {"S": 5, "M": 12, "L": 24}
 FOLD_INTO = [(r"\.(patch|diff)$", "git itself (`git diff`), never a file"),
              (r"^review-(pkg|raw)", "the reviewer handoff: pass the range, the reviewer runs git diff itself"),
@@ -483,7 +486,8 @@ def doc_path_problem(root, cfg, rel, nbytes=None):
         kind = doc_kind(name) if len(parts) == 5 else None
         if kind is None:
             return (f"BLOCKED (ADJ-41): docs/team/features/{fid}/ holds only the stage artifacts (intake, questions, spec, "
-                    f"research, arch-impact, design, plan, tasks, review-NN, acceptance, asbuilt, pr-body, source-*). "
+                    f"research, arch-impact, design, plan, tasks, review-NN, acceptance, asbuilt, pr-body, source-*, test-lock.json "
+                    f"written by diff-guard.py --lock). "
                     f"Put '{'/'.join(parts[4:])}' in {fold_hint(name)}.")
         size = intake_size(read(os.path.join(root, "docs", "team", "features", fid, "intake.md"))) or "L"
     elif parts[:3] == ["docs", "team", "journal"] and len(parts) == 4:
@@ -501,6 +505,49 @@ def doc_path_problem(root, cfg, rel, nbytes=None):
                 f"Every later role reads it: cut copied text and prose, one line per decision, tables over paragraphs; "
                 f"never split it into extra files.")
     return ""
+
+
+# Spec form (K-118): checked by script before G1 or the first slice, so no second agent has to review the form.
+AC_ROW = re.compile(r"^\s*\|\s*[*`]*(AC-\d+)\b[^|]*\|(.*)\|\s*$")
+EMPTY_CELL = re.compile(r'^(?:|[-—–]|"?<[^<>]*>"?)$')       # blank, a dash, or still the template's <…>
+TBD = re.compile(r"\bTBD\b|\?\?\?")
+DOD_HEADING = re.compile(r"(?im)^##\s+(?:Definition of Done|\u0110\u1ecbnh ngh\u0129a ho\u00e0n th\u00e0nh|"
+                         r"\u0110\u1ecbnh ngh\u0129a xong|Ti\u00eau ch\u00ed ho\u00e0n th\u00e0nh \(DoD\))\s*$")
+
+
+def spec_form(text, name, full):
+    """One problem line for a criteria table and its file, or '': an AC row with no quote in `From` (tables with a
+    From column) or no `How to check`; TBD or ???; for spec.md (`full`) also no AC row, no Read-back, no DoD."""
+    text = re.sub(r"(?s)<!--.*?-->", "", text or "")
+    no_from, no_how, rows = [], [], 0
+    for line in text.splitlines():
+        m = AC_ROW.match(line)
+        if not m:
+            continue
+        cells = [c.strip() for c in m.group(2).split("|")]
+        if EMPTY_CELL.match(cells[0]):  # the template's untouched row (a team-lane intake keeps it)
+            continue
+        rows += 1
+        if len(cells) >= 3 and EMPTY_CELL.match(cells[1]):
+            no_from.append(m.group(1))
+        if len(cells) < 2 or EMPTY_CELL.match(cells[-1]):
+            no_how.append(m.group(1))
+    out = []
+    if no_from:
+        out.append(f"no From quote in {', '.join(no_from)}")
+    if no_how:
+        out.append(f"no How to check in {', '.join(no_how)}")
+    tbd = len(TBD.findall(text))
+    if tbd:
+        out.append(f"TBD/??? {tbd} time(s)")
+    if full:
+        if not rows:
+            out.append("no AC row")
+        if not re.search(rf"(?m)^##\s+(?:Read-back|{VI_READ_BACK})\s*$", text):
+            out.append("no Read-back section")
+        if not DOD_HEADING.search(text):
+            out.append("no Definition of Done section")
+    return f"{name}: " + "; ".join(out) if out else ""
 
 
 def doc_problems(root, cfg, fid):
@@ -526,11 +573,17 @@ def doc_problems(root, cfg, fid):
     if reviews:
         out.append(("over", f"{len(reviews)} review file(s) > {doc_cap(cfg, 'review', size)} KB: {shown(reviews)}"))
     for hint, names in stray.items():
-        out.append(("stray", f"{len(names)} file(s) {shown(names)} → {hint}"))
+        out.append(("stray", f"{len(names)} file(s) {shown(names)} → {hint}; then `git rm` (git keeps them)"))
     intake, spec = read(os.path.join(d, "intake.md")), read(os.path.join(d, "spec.md"))
     n, cap, where = criteria_count(spec or intake), criteria_cap(cfg, size), "spec.md" if spec else "intake.md"
     if cap and n > cap:
         out.append(("criteria", f"{where} {n} criteria > {cap} → split into features (analyze: check the volume)"))
+    accepted = re.search(rf"(?i)(?:verdict|{LEGACY_VERDICT})\**\s*:\**\s*\**\s*accepted",
+                         read(os.path.join(d, "acceptance.md")) or "")
+    if not accepted and (spec or intake):
+        form = spec_form(spec, "spec.md", True) if spec else spec_form(intake, "intake.md", False)
+        if form:
+            out.append(("spec", form + " → fix it before G1 / the first slice"))
     jdir, extra = os.path.join(root, "docs", "team", "journal"), []
     for name in sorted(os.listdir(jdir)) if os.path.isdir(jdir) else []:
         if name == f"{fid}.md":
@@ -575,8 +628,7 @@ def docs_report(root, cfg, ids, as_json, project=False):
             if probs and fid == "(project)":
                 print(f"docs cache: {len(probs)} problem(s) — superseded research (git history keeps it)")
             elif probs:
-                print(f"docs {fid} (size {size}): {len(probs)} problem(s) — fold the content into its artifact, then "
-                      f"`git rm` the stray files (git history keeps them)")
+                print(f"docs {fid} (size {size}): {len(probs)} problem(s)")
             for kind, text in probs:
                 print(f"  {kind:<9} {text}")
         print(f"docs: {len(ids)} item(s), {sum(len(p) for _, _, p in rows)} problem(s)")
@@ -1362,7 +1414,7 @@ def main(argv):
         lines = [l for r in rows for l in waiting_lines(r)]
         bad = [f"{r['id']} ({r['docs_problems']})" for r in rows if r["docs_problems"]]
         if bad:
-            lines.append(f"Docs over budget (ADJ-41): {', '.join(bad)} → `team.py docs <ID>` lists what to fold or cut")
+            lines.append(f"Docs problems (ADJ-41, K-118): {', '.join(bad)} → `team.py docs <ID>` lists them")
         stale = cache_problems(root)
         if stale:
             lines.append(f"Superseded research: {len(stale)} topic(s) cached at several versions → `team.py docs`")

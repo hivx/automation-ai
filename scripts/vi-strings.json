@@ -186,7 +186,7 @@
   "STD-TEST-2": "Phủ mỗi tiêu chí nghiệm thu bằng ít nhất một test tự động hoặc một bước kiểm có đầu ra.",
   "STD-TEST-3": "Chạy `cmd.test_one` cho test đã đổi trước khi xong task và chạy đủ `cmd.test` một lần mỗi lượt hoặc mỗi việc, trước khi nhánh vào nhánh chính; xanh là dòng tổng kết (có test chạy, 0 lỗi), không phải mã thoát.",
   "STD-TEST-4": "Không dùng skip, xfail hay only để cho xanh — vi phạm là blocker.",
-  "STD-TEST-5": "Không sửa assertion cho khớp hành vi sai; chỉ đổi test khi spec đổi.",
+  "STD-TEST-5": "Không sửa assertion cho khớp hành vi sai; chỉ đổi test khi spec đổi. Test vừa thấy đỏ thì khóa lại (`diff-guard.py --lock`); bỏ một assertion đã khóa phải ghi lý do (`--reason`), mọi lần bỏ khác bị `diff-guard.py` báo là `lock-broken`.",
   "STD-TEST-6": "Viết test độc lập và lặp lại được: không phụ thuộc thứ tự chạy, giờ thật hay mạng ngoài.",
   "STD-TEST-7": "Ghi test chập chờn vào `docs/team/debt.md` và sửa; không tắt nó.",
   "STD-TEST-8": "Kiểm các trường hợp biên và đường lỗi mà tiêu chí hoặc design nêu tên, không chỉ đường thuận; biên khác do dev tự quyết.",

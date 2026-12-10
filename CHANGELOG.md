@@ -7,10 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [0.7.1] - 2026-12-10
 
-Memory that stays in one shared place, under a cap, with an index by date (owner request: the kit checked against a video on Claude Code with an Obsidian vault as memory, K-115..K-117).
+Memory that stays in one shared place, under a cap, with an index by date (owner request: the kit checked against a video on Claude Code with an Obsidian vault as memory, K-115..K-117). Tests locked once red and specs checked by script (owner request: the kit checked against a nine-step spec-driven development chart, K-118, K-119).
 
 ### Added
 - `team.py log [<ID>...] [--since D] [--until D] [--days N]` and `/team:status log`: what the team did, one line per item per day, computed from the journals (the index; the journal stays the detail); with IDs, when each item started. No daily note to write.
+- Test lock: `diff-guard.py --lock <ID> <test files> [--reason]` records the assertions of a test the moment it is seen red (`docs/team/features/<ID>/test-lock.json`, in the main tree); every later `diff-guard.py --range`/`--staged` run on the item (`--item <ID>`, or the `team/<ID>` branch) reports a locked assertion that is gone as `lock-broken`, and a deliberate change re-locked with `--reason` as a note. dev and `/team:direct` lock after each red run; reviewer, verify and qa judge `lock-broken`; STD-TEST-5 names it. Role-policy lets only roles that may write `docs/team/features/**` lock.
+- Spec form check: `team.py docs <ID>` (and the docs count in `team.py status`) reports an AC row without a `From` quote or `How to check`, `TBD`/`???`, and a `spec.md` without AC rows, Read-back or Definition of Done; not checked once the item is accepted. analyze and `/team:direct` settle it before G1 or the first slice.
 - Update guide: section "Updating" in `README.md` (four steps) and `docs/06-install.md` (per install method; restart every session; re-run `/team:onboard` and what it keeps or adds; the stale kit path in `.claude/settings.local.json`; leftover hook groups after updating a local copy). `GUIDE-VI.md` section 2 has the owner's version.
 
 ### Changed

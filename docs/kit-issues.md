@@ -196,6 +196,14 @@ Source: the owner's summary of the video (one vault for every agent's memory, hu
 | K-116 | minor | fixed (0.7.1) | explore-cache.sh, role-policy, team.py docs, research | `memory.explore_cache_max_files` was read by no script (REQ-H3-7), so the explore cache had no cap; a research topic re-researched at a new version kept every older file, and nothing pointed at them. | On `MISS`, `explore-cache.sh` deletes the oldest files beyond the cap (age = last commit) and lists them on stderr; role-policy names its write target. `team.py docs` (no ID) lists superseded research versions, `team.py status` points to them. Tests `test_explore_cache.sh`, `test_team_status.sh`. |
 | K-117 | minor | fixed (0.7.1) | team.py, status | "What did the team do last week, since when has X been open" meant reading every journal. | `team.py log` / `/team:status log`: one line per item per day from the journals, start and last date per item. Test `test_team_log.sh`. |
 
+## Checked against a nine-step spec-driven development chart (owner request, 2026-12-10)
+The chart: specify (PO approves), clarify, plan (tech lead approves), checklist (QA checks the spec), tasks, analyze (spec, plan and tasks agree), test (write the tests, then lock them; QA approves), implement until green, converge (code against spec, loop until nothing is missing). The team lane already had seven of the nine (analyze + G1, questions.md, plan + G3, tasks.md, the plan self-review, red → green, verify + rework); the direct lane folds steps 1–6 into the read-back on purpose (ADJ-44). Separate human approvers per step (PO, tech lead, QA) were not adopted: one owner approves every gate.
+
+| ID | Severity | Status | Where | Symptom | Fix |
+|---|---|---|---|---|---|
+| K-118 | minor | fixed (0.7.1) | team.py docs, analyze, direct | The form of a spec (every criterion with a quote and a check, no TBD, read-back and DoD present) was checked only by its own author before G1 or the first slice. | `team.py docs <ID>` checks it by script (`spec` lines); analyze and direct settle them; `team.py status` counts them with the other docs problems. Tests in `test_team_status.sh`. |
+| K-119 | major | fixed (0.7.1) | diff-guard.py, dev, direct, reviewer, verify, qa, STD-TEST-5, role-policy | A test added in a branch, seen red, then weakened before the tip was invisible: `diff-guard.py` compares with the base, where the test did not exist. | `diff-guard.py --lock` records a red test's assertions; later runs report `lock-broken`; a deliberate change re-locks with `--reason`, shown as a note. Tests in `test_diff_guard.sh`, `test_hooks.sh`. |
+
 ## Acceptance against the requirements document (2026-11-10, v0.3.0) — FAIL and PARTIAL
 Verdict: REJECTED (`docs/acceptance/acceptance-2026-11-10.md`). One line per requirement; full evidence in `docs/acceptance/traceability-2026-11-10.md`.
 

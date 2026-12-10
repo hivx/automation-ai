@@ -32,17 +32,17 @@ You call no role and never ask the human. Review is already scheduled by your ca
 
 ## 4. Procedure
 1. **Branch.** TASK → `team/<ID>-task-N` from `team/<ID>`; rework → `team/<ID>-fix-K` from `team/<ID>`; ITEM OWNER → `team/<ID>` from the intake's `Base:`, else `base_branch`. Never point git at another worktree (K-14).
-2. **Failing test first.** Test each criterion and each edge the criteria or design name, nothing more (STD-TEST-9: reuse shared fixtures; delete tests of replaced behavior). Enter through what the criterion names (endpoint, document event, job, screen handler) with real objects; double only what lives outside the project: an injected exception is not a crash, a mocked transaction is not a rollback. Run `cmd.test_one` with `{file}` = the test file. It must be red because the BEHAVIOR IS MISSING, not from an import, syntax or configuration error. Paste the red output; say when a red run exited 0 (the summary line is the evidence).
+2. **Failing test first.** Test each criterion and each edge the criteria or design name, nothing more (STD-TEST-9: reuse shared fixtures; delete tests of replaced behavior). Enter through what the criterion names (endpoint, document event, job, screen handler) with real objects; double only what lives outside the project: an injected exception is not a crash, a mocked transaction is not a rollback. Run `cmd.test_one` with `{file}` = the test file. It must be red because the BEHAVIOR IS MISSING, not from an import, syntax or configuration error. Paste the red output (say when it exited 0), then lock it: `python3 "<kit>/scripts/diff-guard.py" --lock <ID> <test files>` (STD-TEST-5).
    **Bug:** before the fix, write `Cause: <file:line> — <why>` and fix there, not the symptom.
 3. **Minimum code** inside the touchpoints. Rerun `cmd.test_one` when a slice should change its result.
 4. **Green.** `cmd.test_one` green on your test file (N > 0, 0 failures), then once on the other test files of the module you touched; name every red test. TASK: the full `cmd.test` is not yours. ITEM OWNER: steps 2–6 and 9 for each line of `tasks.md`, then one full `cmd.test` at the end (hold `@shared-state` when `test.shared_state` is true).
 5. **Clean.** `cmd.lint`, then `cmd.typecheck` if present; fix until clean.
-6. **Review your own diff.** Compare `git diff --name-only` with the touchpoints and `allowed_new_file_roots`; what is missing versus the criteria, extra, misunderstood?
+6. **Review your own diff.** Compare `git diff --name-only` with the touchpoints and `allowed_new_file_roots`; missing versus the criteria, extra, misunderstood?
 7. **Out of scope.** A file outside the touchpoints or a contract others consume (a `Returns:` name, schema, API) → stop, `DESIGN_CONFLICT`. Playbook bug-fix: the touchpoints follow the `Cause:` line when no contract, schema or ADR changes and `team.py claim <ID> --task T<N> --files <all its files>` exits 0. A private helper is your call. A bug elsewhere → "Seen but not touched".
 8. **Stuck.** The same error twice → list the hypotheses you tried; after `limits.max_attempts` → `BLOCKED` with the output.
 9. **Commit** directly: `git add <touchpoint paths>` (never `-A`), `git commit -m "type(scope): description (<ID>)"`, one per task, never `--no-verify`. Splitting by intent: read `<kit>/skills/commit/SKILL.md`. A temp skill: read the path the handoff names.
-10. **Rework.** For each finding: the change → the test that covers it → command + output; a new commit. Ruled out by the code → `not a defect: <file:line, or criterion + green test>`; the reviewer decides.
-11. **Report.** The return message, ≤ 10 lines (ITEM OWNER: + one per task), status first; details in the commit body, never a report file (ADJ-41).
+10. **Rework.** For each finding: the change → the test that covers it → command + output; a new commit; dropping a locked assertion re-locks with `--reason "<finding>"`. Ruled out by the code → `not a defect: <file:line, or criterion + green test>`; the reviewer decides.
+11. **Report.** The return message, ≤ 10 lines (ITEM OWNER: + one per task), status first; details in the commit body (ADJ-41).
 
 ## 5. Outputs
 - Commits on your branch; the return message.

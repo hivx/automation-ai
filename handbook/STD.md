@@ -72,7 +72,7 @@ A level-1 rule violated ≥ 2 times → coach proposes raising its level (to 2 o
 | STD-TEST-2 | Cover every acceptance criterion with at least one automated test or one check step that has output. | 2 | qa | — |
 | STD-TEST-3 | Run `cmd.test_one` for changed tests before finishing a task and the full `cmd.test` once per round or item, before the branch reaches the base; green is the summary line (N > 0 ran, 0 failures), not the exit code. | 3 | hook, CI | cmd.test_one, cmd.test |
 | STD-TEST-4 | Do not use skip, xfail or only to get green — a violation is a blocker. | 3 | script, reviewer | test.skip_markers |
-| STD-TEST-5 | Do not change an assertion to match wrong behavior; change a test only when the spec changes. | 2 | reviewer | — |
+| STD-TEST-5 | Do not change an assertion to match wrong behavior; change a test only when the spec changes. A test seen red is locked (`diff-guard.py --lock`); dropping a locked assertion needs a recorded reason (`--reason`), and `diff-guard.py` reports every other drop as `lock-broken`. | 2 | script, reviewer | — |
 | STD-TEST-6 | Write tests that are independent and repeatable: no dependence on run order, wall-clock time or external networks. | 2 | reviewer | — |
 | STD-TEST-7 | Record a flaky test in `docs/team/debt.md` and fix it; do not disable it. | 2 | qa | — |
 | STD-TEST-8 | Test the edge cases and error paths the criteria or the design name, not only the happy path; other edges are the dev's call. | 2 | reviewer | — |
