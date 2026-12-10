@@ -177,6 +177,8 @@ check "role: researcher writes POC in worktree allowed" 0 role-policy.sh "$(rw W
 check "role: researcher writes main-tree src blocked" 2 role-policy.sh "$(rw Write "$P/src/poc.py" team:researcher)"
 check "role: researcher writes research.md allowed" 0 role-policy.sh "$(rw Write "$P/docs/team/features/FEAT-001/research.md" team:researcher)"
 check "role: reviewer team.py scorecard blocked" 2 role-policy.sh "$(b "python3 $KIT/scripts/team.py scorecard" team:reviewer)"
+check "role: analyst explore-cache.sh allowed (may prune docs/team/explore)" 0 role-policy.sh "$(b "bash $KIT/scripts/explore-cache.sh src" team:analyst)"
+check "role: reviewer explore-cache.sh blocked (cannot write docs/team/explore)" 2 role-policy.sh "$(b "bash $KIT/scripts/explore-cache.sh src" team:reviewer)"
 mkdir -p "$P/.claude/agents"; printf -- '---\nname: ui-spec\n---\n<!-- team: temp, created 2026-11-10, need: x -->\n' > "$P/.claude/agents/ui-spec.md"
 check "role: temp agent curl blocked"             2 role-policy.sh "$(b 'curl https://x' ui-spec)"
 check "role: temp agent calls dev blocked"        2 role-policy.sh "$(ag dev ui-spec)"

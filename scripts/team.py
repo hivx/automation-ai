@@ -11,12 +11,17 @@ Subcommands:
                                         team-wide dev and reviewer headcount
   docs [<ID>...]                        lean docs (ADJ-41): stray files in docs/team/features/<ID>/, artifacts over
                                         their KB budget (limits.doc_kb), criteria over limits.max_criteria, journal
-                                        size; exit 1 when any problem
+                                        size; with no ID, also research topics cached at several versions (K-116);
+                                        exit 1 when any problem
   docs --path P [--bytes N]             may P be written with N bytes? prints the rule, exit 1 if not
   docs --hook                           the same for the PreToolUse Write/Edit JSON on stdin (protect.sh)
   read-back <ID>                        the Read-back block of a direct item (hook read-back.sh); exit 1 when none
   metrics                               aggregate docs/team/metrics/runs.jsonl by agent/skill/size
   scorecard                             write docs/team/metrics/scorecard.json
+  log [<ID>...] [--since D] [--until D] [--days N]
+                                        what the team did, by date: one line per item per day from the journals (the
+                                        index; the journal is the detail); default the last 7 days; with IDs: when
+                                        each started, all dates
 Session lanes (several Claude sessions on one project; rules: handbook/sessions.md):
   claim <ID> [--stage S --agent A] [--task T<N> --files F...] [--wait SEC] [--take-over]
                                         record that this session works on <ID> (and holds these files or @resources);
@@ -37,6 +42,7 @@ EVERY later stage, even when later artifacts already exist. Size S skips G1, G3 
 the refactor and data-migration playbooks always enable G2b (ADJ-16).
 Intake labels are read in English (`Size:`, `Mode:`, `Verdict:`) and, for older projects, in Vietnamese.
 """
+import datetime
 import json
 import os
 import re
@@ -538,20 +544,173 @@ def doc_problems(root, cfg, fid):
     return size, out
 
 
-def docs_report(root, cfg, ids, as_json):
+def version_key(v):
+    return tuple((0, int(x), "") if x.isdigit() else (1, 0, x) for x in re.split(r"[.+_-]", v))
+
+
+def cache_problems(root):
+    """Project-wide memory hygiene (K-116): a research topic cached at several versions → its older files."""
+    rdir, topics, out = os.path.join(root, "docs", "team", "research"), {}, []
+    for name in sorted(os.listdir(rdir)) if os.path.isdir(rdir) else []:
+        m = re.match(r"^(.+)@(.+)\.md$", name)
+        if m:
+            topics.setdefault(m.group(1), []).append((version_key(m.group(2)), name))
+    for topic, vs in sorted(topics.items()):
+        if len(vs) > 1:
+            vs.sort()
+            out.append(("research", f"{topic}: {len(vs)} versions → keep {vs[-1][1]}; `git rm` "
+                                    f"{', '.join(n for _, n in vs[:-1])} once no code uses that version"))
+    return out
+
+
+def docs_report(root, cfg, ids, as_json, project=False):
     rows = [(fid,) + doc_problems(root, cfg, fid) for fid in ids]
+    if project:  # no ID given: the project-wide caches too
+        rows.append(("(project)", "", cache_problems(root)))
     if as_json:
         print(json.dumps([{"id": f, "size": s, "problems": [{"kind": k, "text": t} for k, t in p]} for f, s, p in rows],
                          ensure_ascii=False, indent=2))
     else:
         for fid, size, probs in rows:
-            if probs:
+            if probs and fid == "(project)":
+                print(f"docs cache: {len(probs)} problem(s) — superseded research (git history keeps it)")
+            elif probs:
                 print(f"docs {fid} (size {size}): {len(probs)} problem(s) — fold the content into its artifact, then "
                       f"`git rm` the stray files (git history keeps them)")
-                for kind, text in probs:
-                    print(f"  {kind:<9} {text}")
-        print(f"docs: {len(rows)} item(s), {sum(len(p) for _, _, p in rows)} problem(s)")
+            for kind, text in probs:
+                print(f"  {kind:<9} {text}")
+        print(f"docs: {len(ids)} item(s), {sum(len(p) for _, _, p in rows)} problem(s)")
     return 1 if any(p for _, _, p in rows) else 0
+
+
+# The by-date index of the journals (`team.py log`): computed on every call, never stored. Entry format
+# (templates/artifacts/journal-entry.md): `- <date> <stage> → <agent/skill> | <what> | <result> | … | <idea>`.
+JOURNAL_LINE = re.compile(r"^\s*[-*]\s*(\d{4}-\d{2}-\d{2})\b\s*(.*)$")
+JOURNAL_BULLET = re.compile(r"^\s*[-*]\s+\S")
+LABEL_CUT = re.compile(r"→|:(?=\s|$)|(?<=\S)\s*\(")      # the first of: arrow, `word:`, ` (`
+LABEL_TIME = re.compile(r"^\d{1,2}:\d{2}(?::\d{2})?\s+")   # `- 2026-11-16 15:41 intake → …`
+MAX_LABELS, LABEL_WORDS, LABEL_CHARS, LOG_TITLE = 6, 3, 24, 40
+
+
+def event_label(text):
+    """What a journal line is about, in ≤ 3 words: the text before the first `|`, cut at its first `→`, `word:` or
+    ` (`; backticks, asterisks, a leading time and a leading `/team:` dropped."""
+    head = LABEL_TIME.sub("", text.split("|", 1)[0].strip())
+    m = LABEL_CUT.search(head)
+    head = head[:m.start()] if m and m.start() else head
+    head = re.sub(r"^/team[:-]", "", head.replace("`", "").replace("*", "").strip())
+    label = " ".join(head.split()[:LABEL_WORDS])
+    if len(label) > LABEL_CHARS:
+        cut = label[:LABEL_CHARS]
+        label = cut.rsplit(" ", 1)[0] if " " in cut and label[LABEL_CHARS] != " " else cut
+    return label.strip().rstrip(",;:.-—–").strip()
+
+
+def journal_lines(root):
+    """{item: [(date, label), …]} from docs/team/journal/<ID>.md and takeover.md (other files there are ignored).
+    A bullet without a date counts under the dated line above it, with no label of its own."""
+    jdir, out = os.path.join(root, "docs", "team", "journal"), {}
+    for name in sorted(os.listdir(jdir)) if os.path.isdir(jdir) else []:
+        item, ext = os.path.splitext(name)
+        if ext != ".md" or not (item == "takeover" or ID_RE.match(item)):
+            continue
+        path = os.path.join(jdir, name)
+        try:
+            text = read(path) or ""
+        except ValueError:  # not UTF-8: still count what can be read
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+        rows, last = [], ""
+        for line in text.splitlines():
+            m = JOURNAL_LINE.match(line)
+            if m:
+                last = m.group(1)
+                rows.append((last, event_label(m.group(2))))
+            elif last and JOURNAL_BULLET.match(line):
+                rows.append((last, ""))
+        if rows:
+            out[item] = rows
+    return out
+
+
+def log_window(opt, flags, with_ids):
+    """(since, until) as ISO strings or None (open end), or an error text. No ID and no --since/--days → the last
+    7 days; --days N → the last N days, ending --until (default today); with IDs and no date flag → every date."""
+    for f in ("--since", "--until", "--days"):
+        if f in flags:
+            return None, None, f"team.py log: {f} needs a value"
+    if "--since" in opt and "--days" in opt:
+        return None, None, "team.py log: give --since or --days, not both"
+    dates = {}
+    for f in ("--since", "--until"):
+        if f in opt:
+            v = opt[f]
+            try:
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+                    raise ValueError(v)
+                dates[f] = datetime.date.fromisoformat(v)
+            except ValueError:
+                return None, None, f"team.py log: {f} {v}: not a date (YYYY-MM-DD)"
+    n = 7 if not with_ids and "--since" not in opt else None
+    if "--days" in opt:
+        if not opt["--days"].isdigit() or int(opt["--days"]) < 1:
+            return None, None, f"team.py log: --days {opt['--days']}: not a whole number ≥ 1"
+        n = int(opt["--days"])
+    until = dates.get("--until") or (datetime.date.today() if n or not with_ids else None)
+    since = dates.get("--since") or (until - datetime.timedelta(days=n - 1) if n else None)
+    return since and since.isoformat(), until and until.isoformat(), ""
+
+
+def log_report(root, cfg, ids, opt, flags, as_json):
+    since, until, err = log_window(opt, flags, bool(ids))
+    if err:
+        print(err, file=sys.stderr)
+        return 64
+    lines = journal_lines(root)
+    wanted = list(dict.fromkeys(ids)) if ids else sorted(lines)
+    per_day = {}  # (date, item) → [count, labels in first-seen order]
+    for item in wanted:
+        for date, label in lines.get(item, []):
+            if (since and date < since) or (until and date > until):
+                continue
+            cell = per_day.setdefault((date, item), [0, []])
+            cell[0] += 1
+            if label and label not in cell[1]:
+                cell[1].append(label)
+    shown = wanted if ids else sorted({item for _, item in per_day})
+    items = []
+    for item in shown:  # title and current status once per item
+        d = os.path.join(root, "docs", "team", "features", item)
+        if item == "takeover":
+            title, status = "takeover", None
+        else:
+            title = title_of(item, read(os.path.join(d, "intake.md")), read(os.path.join(d, "spec.md")))
+            title = title if len(title) <= LOG_TITLE else title[:LOG_TITLE - 1].rstrip() + "…"
+            status = feature_state(root, item, cfg)["status"] if os.path.isdir(d) else "—"
+        dates = sorted({date for date, _ in lines.get(item, [])})
+        items.append(dict(id=item, title=title, status=status, started=dates[0] if dates else None,
+                          last=dates[-1] if dates else None, days=len(dates)))
+    by_id = {it["id"]: it for it in items}
+    keys = sorted(sorted(per_day, key=lambda k: k[1]), key=lambda k: k[0], reverse=True)  # newest day, then ID order
+    days = [dict(date=date, id=item, lines=per_day[(date, item)][0], events=per_day[(date, item)][1]) for date, item in keys]
+    if as_json:
+        print(json.dumps({"since": since, "until": until, "items": items, "days": days}, ensure_ascii=False, indent=2))
+        return 0
+    for it in items if ids else []:
+        now = f" · now {it['status']}" if it["status"] else ""
+        print(f"{it['id']}  started {it['started'] or '—'} · last {it['last'] or '—'} · {it['days']} active day(s){now}")
+    for d in days:
+        it, ev = by_id[d["id"]], d["events"]
+        labels = ", ".join(ev[:MAX_LABELS]) + (f", +{len(ev) - MAX_LABELS}" if len(ev) > MAX_LABELS else "")
+        now = f" · now {it['status']}" if it["status"] else ""
+        print(f"{d['date']}  {d['id']}  {it['title']}  · {d['lines']} line(s){': ' + labels if labels else ''}{now}")
+    if not days:
+        print(f"log: no journal lines between {since or 'the first line'} and {until or 'the last line'}")
+        return 0
+    print(f"log: {days[-1]['date']}..{days[0]['date']}, {len({d['date'] for d in days})} day(s), "
+          f"{len({d['id'] for d in days})} item(s), {sum(d['lines'] for d in days)} line(s); "
+          f"detail: docs/team/journal/<ID>.md (lines that start with the date)")
+    return 0
 
 
 def waiting_lines(st):
@@ -1113,6 +1272,9 @@ def main(argv):
         if rest[i] in ("--root", "--path", "--bytes") and i + 1 < len(rest):
             opt[rest[i]], i = rest[i + 1], i + 2
             continue
+        if rest[i] in ("--since", "--until", "--days") and i + 1 < len(rest) and not rest[i + 1].startswith("--"):
+            opt[rest[i]], i = rest[i + 1], i + 2  # log: a missing value stays a bare flag, reported by log_window
+            continue
         (flags.add if rest[i].startswith("--") else pos.append)(rest[i])
         i += 1
     root = project_root(opt.get("--root"))
@@ -1146,7 +1308,9 @@ def main(argv):
             if msg:
                 print(msg)
             return 1 if msg else 0
-        return docs_report(root, cfg, pos or features(root), as_json)
+        return docs_report(root, cfg, pos or features(root), as_json, project=not pos)
+    if sub == "log":  # read-only index of the journals; needs no session
+        return log_report(root, cfg, pos, opt, flags, as_json)
     sid, lane = this_lane(root, cfg)
     held = held_map(root, cfg, sid)
     if sub == "wave":
@@ -1199,6 +1363,9 @@ def main(argv):
         bad = [f"{r['id']} ({r['docs_problems']})" for r in rows if r["docs_problems"]]
         if bad:
             lines.append(f"Docs over budget (ADJ-41): {', '.join(bad)} → `team.py docs <ID>` lists what to fold or cut")
+        stale = cache_problems(root)
+        if stale:
+            lines.append(f"Superseded research: {len(stale)} topic(s) cached at several versions → `team.py docs`")
         if lines:
             print()
             print("\n".join(lines))

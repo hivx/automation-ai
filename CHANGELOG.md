@@ -5,8 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-10
+
+Memory that stays in one shared place, under a cap, with an index by date (owner request: the kit checked against a video on Claude Code with an Obsidian vault as memory, K-115..K-117).
+
 ### Added
+- `team.py log [<ID>...] [--since D] [--until D] [--days N]` and `/team:status log`: what the team did, one line per item per day, computed from the journals (the index; the journal stays the detail); with IDs, when each item started. No daily note to write.
 - Update guide: section "Updating" in `README.md` (four steps) and `docs/06-install.md` (per install method; restart every session; re-run `/team:onboard` and what it keeps or adds; the stale kit path in `.claude/settings.local.json`; leftover hook groups after updating a local copy). `GUIDE-VI.md` section 2 has the owner's version.
+
+### Changed
+- Rule `team-core.md`, section "Where to remember": a project fact goes as one line into the project block of `CLAUDE.md` (roles that cannot edit it return `CLAUDE.md fact (<section>): <line>`, which team-leader adds); decisions, research, terms and history have their named homes; Claude Code auto memory holds only habits and machine quirks; add to the file that covers the topic before creating one.
+- `/team:direct` close step: a trap or convention the item taught goes into the project block, not only changed commands or layout.
+
+### Fixed
+- `memory.explore_cache_max_files` was read by nothing: `explore-cache.sh` now deletes the oldest cache files beyond it on a `MISS` (listed on stderr as `PRUNED`; git keeps them); its role-policy entry names the write target `docs/team/explore/**`. `team.py docs` with no ID lists research topics cached at several versions (keep the newest, `git rm` the older once no code uses them) and `team.py status` points to them.
+
+### Upgrading a project
+`/team:onboard` never overwrites an existing rule: delete `.claude/rules/team-core.md`, then re-run `/team:onboard` to get the new "Where to remember" section (or copy the section from `<kit>/templates/project/claude/rules/team-core.md.tmpl`).
 
 ## [0.7.0] - 2026-11-22
 

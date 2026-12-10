@@ -12,9 +12,11 @@ Every build/test/lint/format command comes from `.team/profile.json` (slots `cmd
 Do not guess commands. Missing slot → stop and report.
 
 ## Where to remember
-- Claude Code auto memory (local machine): working habits, quirks of this machine.
-- `docs/team/` (shared, readable by CI): ADRs, research cache by version, As-Built, glossary, explore cache.
-- Save only what is reused ≥ 2 times or is expensive to recreate; save the conclusion, with a date or version.
+Save only what is reused ≥ 2 times or is expensive to recreate: the conclusion, with a date or version.
+- A project fact an agent needs before editing (a command quirk, a convention, a trap, where something lives) → one line in the matching section of the project block of `CLAUDE.md`. The main session and writer edit it; any other role puts `CLAUDE.md fact (<section>): <line>` in its return message.
+- A decision → an ADR; library or service findings → `docs/team/research/<topic>@<version>.md`; terms → `docs/team/glossary.md`; what was done and when → the item's journal (`/team:status log` indexes it by date).
+- Claude Code auto memory (`MEMORY.md`, this machine only): working habits and quirks of this machine. Never project facts: other sessions, machines and CI cannot read it.
+- Add to the file and section that already cover the topic, and replace a line that became false; create a file only when none covers it.
 
 ## Process
 Before doing it yourself: check for a matching `/team:*` skill and playbook (skill `using-team`).

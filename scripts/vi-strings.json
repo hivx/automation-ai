@@ -24,7 +24,7 @@
   "retro": "Dùng khi đến kỳ nhìn lại, sau feature nhiều rework, khi góp ý vượt ngưỡng hai lần, hoặc scorecard có bất thường, để tìm điểm nghẽn của đội có bằng chứng và đề xuất sửa agent/skill chờ người duyệt.",
   "run": "Dùng khi người muốn đội chạy tiếp feature tới giai đoạn hoặc cổng kế tiếp, hoặc chạy liên tục tới khi bị chặn.",
   "session": "Dùng khi bắt đầu, lưu hoặc nạp lại một phiên làm việc dài cho một feature: chọn kênh tương tác hay headless, model theo vai, ngân sách, điểm nén ngữ cảnh, và ghi chú bàn giao cho phiên sau.",
-  "status": "Dùng khi người hỏi feature đang ở đâu, ai đang chờ ai, hay việc gì đang bị chặn.",
+  "status": "Dùng khi người hỏi feature đang ở đâu, ai đang chờ ai, việc gì đang bị chặn, hay đội đã làm gì vào một ngày, trong một khoảng thời gian, việc nào bắt đầu từ khi nào (`/team:status log`).",
   "takeover": "Dùng khi đội nhận một repo đã có code mà chưa có .team/profile.json, hoặc người hỏi dự án này làm gì, đã tới đâu, việc tiếp theo là gì.",
   "using-team": "Dùng khi bắt đầu bất kỳ việc gì không tầm thường trong dự án có đội team, trước khi hành động hay hỏi lại: kiểm skill và playbook phù hợp.",
   "verify": "Dùng khi mọi task của feature đã tick và cần nghiệm thu độc lập từng tiêu chí bằng lệnh chạy thật trước khi phát hành."
@@ -315,7 +315,7 @@
   "journal.max_lines_per_entry": "Số dòng tối đa mỗi mục journal.",
   "memory": "Trần bộ nhớ và cache.",
   "memory.handoff_max_lines": "Số dòng tối đa của file bàn giao phiên.",
-  "memory.explore_cache_max_files": "Số file tối đa trong cache khám phá.",
+  "memory.explore_cache_max_files": "Số file tối đa trong cache khám phá; vượt trần thì `explore-cache.sh` tự xóa file cũ nhất (git vẫn giữ lịch sử).",
   "memory.research_cache_ttl_by_version": "Cache nghiên cứu hết hạn theo phiên bản thư viện.",
   "channels": "Kênh hỏi đáp và thông báo.",
   "channels.questions": "Nơi đăng câu hỏi khi chạy trên CI (issue-comment).",

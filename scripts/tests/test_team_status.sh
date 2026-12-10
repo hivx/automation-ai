@@ -193,5 +193,19 @@ bj="$(python3 -I "$KIT/scripts/team.py" status --brief --root "$G")"; rm -rf "$G
 if grep -q "^team: delivered 4: BUG-044, FEAT-040, FEAT-041, FEAT-043$" <<<"$bj" && ! grep -q "FEAT-040 ·" <<<"$bj"; then pass=$((pass + 1)); echo "ok   --brief folds delivered items into one line"
 else failn=$((failn + 1)); echo "FAIL --brief folds delivered items: $bj"; fi
 
+# Superseded research (K-116): a topic cached at several versions is listed by `docs` with no ID and pointed to by status.
+mkdir -p "$T/docs/team/research"
+for f in lib-x@1.9.0 lib-x@1.10.2 lib-y@2.0.0; do echo "# $f" > "$T/docs/team/research/$f.md"; done
+dj="$(python3 -I "$KIT/scripts/team.py" docs --root "$T")"
+if grep -q 'lib-x: 2 versions → keep lib-x@1.10.2.md; `git rm` lib-x@1.9.0.md' <<<"$dj" && ! grep -q "lib-y" <<<"$dj"; then
+  pass=$((pass + 1)); echo "ok   docs: superseded research version listed (numeric version order)"
+else failn=$((failn + 1)); echo "FAIL docs superseded research: $dj"; fi
+if python3 -I "$KIT/scripts/team.py" status --root "$T" | grep -q "^Superseded research: 1 topic(s)"; then
+  pass=$((pass + 1)); echo "ok   status points to superseded research"
+else failn=$((failn + 1)); echo "FAIL status superseded research line"; fi
+if ! python3 -I "$KIT/scripts/team.py" docs FEAT-001 --root "$T" | grep -q "lib-x"; then
+  pass=$((pass + 1)); echo "ok   docs <ID> stays per item (no project cache lines)"
+else failn=$((failn + 1)); echo "FAIL docs <ID> showed project cache lines"; fi
+
 echo "test_team_status: $pass passed, $failn failed"
 (( failn == 0 ))

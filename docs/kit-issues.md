@@ -187,6 +187,15 @@ Evidence: `docs/team/journal/FEAT-001.md`, `FEAT-002.md`, `metrics/runs.jsonl` (
 | K-113 | major | fixed (0.7.0) | install-local.sh, team.py (`skill_meta`) | A local install had no `workflows/` (intake reads `<kit>/workflows/README.md`), `<kit>/skills/<name>` paths did not exist, and `wave` took every renamed skill for a team-leader skill. Test: `test_install_local.sh`. |
 | K-114 | minor | fixed (0.7.0) | direct, read-back.sh, team.py | Three trial sessions wrote the Read-back into `intake.md` and never said it: a tool's output is not what the human sees. A hook now shows it. |
 
+## Checked against a video on Claude Code with an Obsidian vault as memory (owner request, 2026-12-10)
+Source: the owner's summary of the video (one vault for every agent's memory, hub notes, `MEMORY.md` pointing to the vault, `CLAUDE.md` rules against bloat, agent-written daily notes with an index, one vault shared by sessions, backed up to GitHub). Four of six points were already met (artifacts in git, session lanes, playbooks and references as hub notes, lean-doc caps); Obsidian and wiki links were not adopted (a new dependency, and the next step is computed by `team.py`, not followed by links).
+
+| ID | Severity | Status | Where | Symptom | Fix |
+|---|---|---|---|---|---|
+| K-115 | minor | fixed (0.7.1) | team-core.md.tmpl, team-leader, direct | The always-loaded "Where to remember" rule named auto memory and `docs/team/` but not the project block of `CLAUDE.md`, the main home of project facts since 0.6.0, and did not say to add to an existing file before creating one; subagents had no way to hand a fact up. The direct lane updated `CLAUDE.md` only for changed commands or layout. | The rule lists a home per kind of knowledge, auto memory only for habits and machine quirks, append before create; other roles return `CLAUDE.md fact (<section>): <line>`, team-leader adds it; direct's close step records traps and conventions. |
+| K-116 | minor | fixed (0.7.1) | explore-cache.sh, role-policy, team.py docs, research | `memory.explore_cache_max_files` was read by no script (REQ-H3-7), so the explore cache had no cap; a research topic re-researched at a new version kept every older file, and nothing pointed at them. | On `MISS`, `explore-cache.sh` deletes the oldest files beyond the cap (age = last commit) and lists them on stderr; role-policy names its write target. `team.py docs` (no ID) lists superseded research versions, `team.py status` points to them. Tests `test_explore_cache.sh`, `test_team_status.sh`. |
+| K-117 | minor | fixed (0.7.1) | team.py, status | "What did the team do last week, since when has X been open" meant reading every journal. | `team.py log` / `/team:status log`: one line per item per day from the journals, start and last date per item. Test `test_team_log.sh`. |
+
 ## Acceptance against the requirements document (2026-11-10, v0.3.0) — FAIL and PARTIAL
 Verdict: REJECTED (`docs/acceptance/acceptance-2026-11-10.md`). One line per requirement; full evidence in `docs/acceptance/traceability-2026-11-10.md`.
 

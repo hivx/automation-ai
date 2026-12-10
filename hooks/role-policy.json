@@ -52,7 +52,7 @@
     "check-profile.py": "",
     "check-claude-md.py": "",
     "detect-stack.sh": "",
-    "explore-cache.sh": "",
+    "explore-cache.sh": "docs/team/explore/**",
     "check-structure.sh": "",
     "validate.sh": "",
     "log-run.sh": "docs/team/metrics/**",

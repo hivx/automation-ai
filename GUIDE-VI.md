@@ -42,10 +42,11 @@ Chưa chạy lại onboard thì `.claude/settings.local.json` vẫn trỏ vào t
 - Phiên báo xong → làm theo ≤ 3 bước thử nó đưa; ổn thì nói "merge vào develop" (phiên chỉ merge khi anh bảo, và chỉ vào nhánh không bị bảo vệ) hoặc gõ `/team:pr <ID>`.
 - Muốn cả đội làm một việc nhỏ → nói "dùng team" khi giao việc; muốn mọi việc luôn qua đội → đặt `"direct_sizes": []` trong `.team/config.json`.
 - Muốn đội chạy tiếp một việc → `/team:run <ID>`; chạy tới khi gặp cổng → thêm `--until-blocked`.
-- Muốn biết đang ở đâu, ai chờ ai → `/team:status`. Mở 2–3 phiên Claude cùng lúc trên một dự án được: cột `Session` cho biết phiên nào đang giữ việc nào (`this` = phiên này); xem cả file đang bị giữ: `python3 "$(cat .team/plugin_root)/scripts/team.py" sessions`.
+- Muốn biết đang ở đâu, ai chờ ai → `/team:status`. Muốn biết đội đã làm gì hôm nào, tuần trước, hay một việc bắt đầu từ khi nào → `/team:status log` (thêm `--days 7`, `--since 2026-12-01` hoặc mã việc); đây là mục lục tính từ sổ công tác, không có file ghi chú hằng ngày nào phải viết. Mở 2–3 phiên Claude cùng lúc trên một dự án được: cột `Session` cho biết phiên nào đang giữ việc nào (`this` = phiên này); xem cả file đang bị giữ: `python3 "$(cat .team/plugin_root)/scripts/team.py" sessions`.
 - Có lỗi → `/team:intake --type bug "<mô tả>"`; production đang lỗi → `--type hotfix`.
 - Muốn dọn code không đổi hành vi → `/team:clean <loại>`.
 - CI đỏ → `/team:ci fix`.
+- Điều đội học được về dự án (lệnh có bẫy, quy ước, chỗ dễ sai) được ghi thành một dòng trong khối `project` của `CLAUDE.md`, ghi thêm vào mục có sẵn chứ không tạo file mới; bộ nhớ tự động của Claude Code (`MEMORY.md`, chỉ nằm trên máy anh) chỉ giữ thói quen làm việc và đặc điểm của máy. Quy tắc nằm ở mục "Where to remember" của `.claude/rules/team-core.md`.
 - Nhìn lại cách đội làm việc → `/team:retro`; kiểm lỗi của chính bộ kit → `/team:audit-kit`.
 - Chấm một artifact vừa nhận (tốt/chậm/sai) → `/team:feedback`.
 - Danh sách đủ 27 lệnh, ai gọi được, artifact sinh ra: bảng "Các skill" bên dưới.
@@ -157,6 +158,7 @@ Anh viết tiếng Việt; Claude dịch sang đúng skill/khái niệm theo b�
 ## 9. QUYẾT ĐỊNH & YÊU CẦU CỦA CHỦ REPO
 Nhật ký chỉ thêm, mới nhất ở trên. Anh viết yêu cầu ở đây bằng tiếng Việt; mọi phiên sau của Claude đọc mục này trước khi làm. Mẫu: `- YYYY-MM-DD | <quyết định hoặc yêu cầu> | <ai ghi> | <trạng thái: mới / đang làm / xong / bỏ>`
 
+- 2026-12-10 | Đối chiếu kit với video "Claude Code + Obsidian làm bộ nhớ cho agent" (`docs/requirements/raw/claude-code-obsidian-video-summary.md`), anh chọn hướng A (v0.7.1, K-115..K-117): kit đã có 4/6 ý của video (bộ nhớ chung trong `docs/team/` có commit git, làn phiên, playbook và `references/` làm ghi chú chỉ mục, trần dung lượng tài liệu); không dùng Obsidian và liên kết `[[...]]` (thêm phụ thuộc; bước tiếp theo do `team.py` tính, không để agent tự lần theo liên kết). Đã sửa: (1) mục "Where to remember" trong rule luôn nạp `team-core.md`: điều cần biết về dự án ghi một dòng vào khối `project` của `CLAUDE.md` (vai không sửa được thì gửi `CLAUDE.md fact (<mục>): <dòng>` trong tin trả về, team-leader ghi vào), quyết định vào ADR, nghiên cứu vào `research/<chủ đề>@<phiên bản>.md`, lịch sử vào sổ công tác; bộ nhớ tự động của Claude Code chỉ giữ thói quen và đặc điểm của máy; ghi thêm vào file có sẵn trước khi tạo file mới; `/team:direct` ghi cả bẫy và quy ước mới học vào CLAUDE.md; (2) khóa `memory.explore_cache_max_files` có tác dụng: `explore-cache.sh` tự xóa file cache cũ nhất khi vượt trần; `team.py docs` và `team.py status` báo chủ đề research có nhiều phiên bản để xóa bản cũ khi code không còn dùng; (3) `/team:status log` (`team.py log`): mục lục theo ngày tính từ sổ công tác — mỗi ngày mỗi việc một dòng, việc nào bắt đầu từ ngày nào — thay cho ghi chú hằng ngày, không sinh thêm file. Việc của anh: cập nhật plugin lên 0.7.1; ở dự án đã onboard, xóa `.claude/rules/team-core.md` rồi chạy lại `/team:onboard` (onboard không ghi đè rule đã có) | Claude (theo yêu cầu của chủ repo) | xong
 - 2026-11-22 | Làm hướng B luôn (v0.7.0, ADJ-44, ADJ-45, `SPEC-OVERRIDES.md` mục 13, K-105..K-114): việc cỡ S, M do chính phiên nhận yêu cầu làm (`/team:direct`): đọc lại yêu cầu ≤ 5 dòng → từng lát test đỏ, code xanh, commit → chạy đủ test một lần → một reviewer cho cả nhánh → chạy thử trên bản đang chạy, chứng minh đúng code → báo 3 dòng; chỉ merge khi anh bảo. Nhiều việc độc lập thì mỗi việc một dev, chạy cùng lúc. Đội chỉ dùng cho cỡ L, playbook khác, hoặc khi anh bảo "dùng team"; việc mở trước 0.7.0 chạy tiếp theo đội. Bỏ luật team-leader không viết code; team-leader chuyển từ fable sang opus (effort medium) vì nay nó viết code. Cùng đợt: nghiệm thu chạy thử trước và phải chứng minh web, worker chạy đúng code (CHG-005 của `erp_ai` từng `accepted` khi còn chạy code cũ); xanh là dòng tổng kết, không phải mã thoát (`bench run-tests` trả mã 0 cả khi đỏ); reviewer đọc đúng khoảng commit đã ghim; bug phải nêu nguyên nhân trước khi sửa; đổi yêu cầu chỉ viết phần thay đổi; script `diff-guard.py` thay 4 bước dò tay; 8 mô tả sai YAML làm `npx skills add` mất 6/26 skill; bỏ công cụ `Skill` ở 9 vai không dùng; playbook hotfix chạy được; cài bằng bản chép có đủ playbook; hook `read-back.sh` tự hiện khối đọc lại yêu cầu cho anh. Đã chạy thử thật 3 yêu cầu trên dự án mẫu (`evals/RESULTS.md`): mỗi việc 1 agent, 3–5 phút, 1,3–2,0 USD; chưa thử việc có giao diện, migration hay site dùng chung. Việc của anh: cập nhật plugin lên 0.7.0 trên dự án muốn dùng lại kit rồi chạy `/team:onboard` | Claude (theo yêu cầu của chủ repo) | xong
 - 2026-11-22 | Nghiên cứu bộ `agent-skills` (addyosmani, bản 0.6.17, thư mục `agent-skills/`) để học hỏi và cải tiến kit: kết quả ở `docs/research/agent-skills-round3.md`; anh chọn hướng B | Claude (theo yêu cầu của chủ repo) | xong
 - 2026-11-16 | Viết hướng dẫn cập nhật plugin cho dự án, thêm vào README: mục "Updating" trong `README.md` (4 bước) và `docs/06-install.md` (chi tiết: lấy bản mới theo từng cách cài, mở lại mọi phiên, đọc CHANGELOG, chạy lại `/team:onboard`, cái gì được giữ và cái gì được thêm; lưu ý đường dẫn kit cũ trong `.claude/settings.local.json` và nhóm hook cũ còn sót khi cập nhật bản chép); mục "Cập nhật plugin lên bản mới" ở phần 2 của file này | Claude (theo yêu cầu của chủ repo) | xong
@@ -216,7 +218,7 @@ Nhật ký chỉ thêm, mới nhất ở trên. Anh viết yêu cầu ở đây 
 | `/team:retro` | cả hai | coach | docs/team/retro/<date>.md, docs/team/proposals/<date>/*.md | Dùng khi đến kỳ nhìn lại, sau feature nhiều rework, khi góp ý vượt ngưỡng hai lần, hoặc scorecard có bất thường, để tìm điểm nghẽn của đội có bằng chứng và đề xuất sửa agent/skill chờ người duyệt. |
 | `/team:run` | cả hai | team-leader (phiên chính) | — | Dùng khi người muốn đội chạy tiếp feature tới giai đoạn hoặc cổng kế tiếp, hoặc chạy liên tục tới khi bị chặn. |
 | `/team:session` | cả hai | team-leader (phiên chính) | .team/session/plan.md, .team/session/notes-<ID>.md | Dùng khi bắt đầu, lưu hoặc nạp lại một phiên làm việc dài cho một feature: chọn kênh tương tác hay headless, model theo vai, ngân sách, điểm nén ngữ cảnh, và ghi chú bàn giao cho phiên sau. |
-| `/team:status` | cả hai | team-leader (phiên chính) | — | Dùng khi người hỏi feature đang ở đâu, ai đang chờ ai, hay việc gì đang bị chặn. |
+| `/team:status` | cả hai | team-leader (phiên chính) | — | Dùng khi người hỏi feature đang ở đâu, ai đang chờ ai, việc gì đang bị chặn, hay đội đã làm gì vào một ngày, trong một khoảng thời gian, việc nào bắt đầu từ khi nào (`/team:status log`). |
 | `/team:takeover` | cả hai | team-leader (phiên chính) | docs/team/assessment.md, docs/team/ai-readiness.md, docs/team/profile-proposal.md | Dùng khi đội nhận một repo đã có code mà chưa có .team/profile.json, hoặc người hỏi dự án này làm gì, đã tới đâu, việc tiếp theo là gì. |
 | `/team:using-team` | cả hai | team-leader (phiên chính) | — | Dùng khi bắt đầu bất kỳ việc gì không tầm thường trong dự án có đội team, trước khi hành động hay hỏi lại: kiểm skill và playbook phù hợp. |
 | `/team:verify` | cả hai | qa | docs/team/features/<ID>/acceptance.md, <kit>/templates/artifacts/acceptance.md | Dùng khi mọi task của feature đã tick và cần nghiệm thu độc lập từng tiêu chí bằng lệnh chạy thật trước khi phát hành. |
@@ -355,7 +357,7 @@ Nhật ký chỉ thêm, mới nhất ở trên. Anh viết yêu cầu ở đây 
 | `journal.max_lines_per_entry` | integer | — | Số dòng tối đa mỗi mục journal. |
 | `memory` | object | — | Trần bộ nhớ và cache. |
 | `memory.handoff_max_lines` | integer | — | Số dòng tối đa của file bàn giao phiên. |
-| `memory.explore_cache_max_files` | integer | — | Số file tối đa trong cache khám phá. |
+| `memory.explore_cache_max_files` | integer | — | Số file tối đa trong cache khám phá; vượt trần thì `explore-cache.sh` tự xóa file cũ nhất (git vẫn giữ lịch sử). |
 | `memory.research_cache_ttl_by_version` | boolean | — | Cache nghiên cứu hết hạn theo phiên bản thư viện. |
 | `channels` | object | — | Kênh hỏi đáp và thông báo. |
 | `channels.questions` | string | — | Nơi đăng câu hỏi khi chạy trên CI (issue-comment). |
@@ -558,9 +560,9 @@ Các mốc sau do script và cổng đọc bằng máy: **không bao giờ dịc
 
 ## Số liệu
 <!-- gen:stats -->
-- Phiên bản kit: 0.7.0
+- Phiên bản kit: 0.7.1
 - Skill: 27 · agent: 13 · playbook: 17 (+ 4 lô) · script: 33
 - Số từ trung vị (tiếng Anh): skill nạp thường xuyên 394.0, skill khác 1629, agent 1025
-- Commit: b6f31ee
-- Ngày sinh file: 2026-11-22
+- Commit: 17cfc3f
+- Ngày sinh file: 2026-12-10
 <!-- /gen:stats -->
