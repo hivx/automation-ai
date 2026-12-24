@@ -19,7 +19,7 @@ A level-1 rule violated ≥ 2 times → coach proposes raising its level (to 2 o
 - Codes are stable: never renumber, never reuse a retired number.
 - Retiring a rule: keep the row, append `(deprecated → STD-X-m)` to the sentence, set the level to `1`.
 - Adding a rule: take the next free number in the area.
-- The "Enforced by" column accepts: `hook`, `script`, `CI`, `reviewer`, `qa`, `text`; multiple values separated by commas.
+- The "Enforced by" column accepts: `hook`, `script`, `CI`, `ruleset` (GitHub branch ruleset, `/team:ci protect`), `reviewer`, `qa`, `text`; multiple values separated by commas.
 
 ## STD-STRUCT — Structure
 | Code | Rule | Level | Enforced by | Profile slot |
@@ -94,7 +94,7 @@ A level-1 rule violated ≥ 2 times → coach proposes raising its level (to 2 o
 |---|---|---|---|---|
 | STD-GIT-1 | One task, one small PR; when the task is merged into the feature branch, the task is a separate commit that can be reviewed on its own. | 2 | reviewer | — |
 | STD-GIT-2 | Keep commits small and atomic; every commit builds and passes the tests. | 2 | reviewer | cmd.build, cmd.test |
-| STD-GIT-3 | Push only `team/*` branches. | 3 | hook | naming.branch, config.protected_branches |
+| STD-GIT-3 | Push only `team/*` branches. | 3 | hook, ruleset | naming.branch, config.protected_branches |
 | STD-GIT-4 | Do not force-push and do not rewrite pushed history. | 3 | hook | — |
 | STD-GIT-5 | Do not commit generated files, build output or machine-specific files; list them in the ignore file. | 2 | reviewer | — |
 | STD-GIT-6 | Update from `config.base_branch` before opening a PR; resolve conflicts without losing other people's changes. | 2 | reviewer | config.base_branch |
@@ -105,7 +105,7 @@ A level-1 rule violated ≥ 2 times → coach proposes raising its level (to 2 o
 | Code | Rule | Level | Enforced by | Profile slot |
 |---|---|---|---|---|
 | STD-CI-1 | Run the profile's lint, typecheck and tests on every PR. | 3 | CI | ci.provider, cmd.lint, cmd.typecheck, cmd.test |
-| STD-CI-2 | Do not merge while CI is red. | 3 | CI | config.protected_branches |
+| STD-CI-2 | Do not merge while CI is red. | 3 | CI, ruleset | config.protected_branches |
 | STD-CI-3 | Do not delete, disable or loosen a check step to make CI green. | 2 | reviewer | — |
 | STD-CI-4 | Classify the cause of a red CI (code, flaky test, environment, configuration, dependency) before fixing it. | 1 | text | — |
 | STD-CI-5 | Take secrets from the CI platform's secret store; never write secrets in workflow files. | 2 | reviewer | ci.provider |

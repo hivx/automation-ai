@@ -1,6 +1,6 @@
 # The `team` crew running on GitHub. Label team:intake / team:run on an issue, or a comment containing @claude.
 # Decide mode unless the issue has the team:ask label. Questions → a comment + the team:needs-answer label.
-# Kit marketplace: hivx/automation-ai (change it if you use a fork). Required secret: ANTHROPIC_API_KEY.
+# Kit marketplace: hivx/automation-ai (change it if you use a fork). Required: the Claude GitHub App installed on the repo, secret ANTHROPIC_API_KEY.
 name: team-feature
 
 on:
@@ -13,6 +13,7 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
+  id-token: write  # the action exchanges it for a Claude GitHub App token; without it the job stops at authentication
 
 concurrency:
   group: team-feature-${{ github.event.issue.number }}

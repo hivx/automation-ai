@@ -14,6 +14,8 @@ Source of truth: `SPEC.md` §11. Adjustments: ADJ-01, ADJ-03.
 - Label `team:intake` on an issue → intake; `team:run` → continue to the next gate.
 - Approve a gate with the comment `@claude approve Gn`.
 - Questions are posted as comments following the template `templates/artifacts/question-comment.md`; the job stops with `WAITING_FOR_ANSWER`.
+- Needs the Claude GitHub App on the repo and the `ANTHROPIC_API_KEY` secret; the job has `id-token: write` because the action authenticates through that app.
+- Branch rules: `/team:ci protect` creates a GitHub ruleset on the base branch (required checks, pull request, no force-push, no deletion), after the human says yes.
 - Sample workflows: `templates/project/github/workflows/team-ci.yml`, `team-feature.yml`.
 
 ## Headless

@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+CI templates that render correctly, and branch rules the server enforces (owner request 2026-12-24, K-120..K-123).
+
+### Added
+- `/team:ci protect` and `scripts/protect-branch.sh`: a GitHub ruleset on the base branch (required checks, pull request, no force-push, no deletion, admins included). It prints the plan by default, switches on only after the human's yes, refuses while a required check has never run on the branch, and never edits an existing ruleset.
+- Tests `test_ci_templates.py` (every CI template with every profile) and `test_protect_branch.sh`.
+
+### Changed
+- Onboard keeps existing workflow files, and lists the Claude GitHub App and `/team:ci protect` as manual work.
+- Docs no longer claim that `permissions.deny` blocks pushes to protected branches (ADJ-46).
+
+### Fixed
+- `.gitlab-ci.yml`: invalid YAML when `ci.setup` has several commands; empty slots now warn instead of passing silently.
+- `team-ci.yml`: a command containing `: ` or ` #` no longer breaks the workflow.
+- `team-feature.yml`: `id-token: write` added, required by the action's GitHub App authentication.
+
 ## [0.7.1] - 2026-12-10
 
 Memory that stays in one shared place, under a cap, with an index by date (owner request: the kit checked against a video on Claude Code with an Obsidian vault as memory, K-115..K-117). Tests locked once red and specs checked by script (owner request: the kit checked against a nine-step spec-driven development chart, K-118, K-119).

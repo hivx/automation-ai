@@ -22,7 +22,7 @@ Requirements: Claude Code ≥ 2.1; `bash`, `python3`, `jq`, `git`; `gh` optional
 ## Three settings scopes
 | Scope | File | Used for |
 |---|---|---|
-| Project (committed) | `.claude/settings.json` | `enabledPlugins`; `agent`; `permissions.allow` from `cmd.*` + safe git; `permissions.deny`: pushing protected branches, force-push, `rm -rf`, editing `protected_paths`, reading `.env*`; project-specific hooks; `skillOverrides` to hide duplicate skills |
+| Project (committed) | `.claude/settings.json` | `enabledPlugins`; `agent`; `permissions.allow` from `cmd.*` + safe git; `permissions.deny`: force-push, `rm -rf`, editing `protected_paths`, reading `.env*`; project-specific hooks; `skillOverrides` to hide duplicate skills |
 | Local (gitignored) | `.claude/settings.local.json` | Customizations for your machine only |
 | User | `~/.claude/settings.json` | Personal habits across every project |
 

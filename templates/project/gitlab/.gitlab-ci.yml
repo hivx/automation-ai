@@ -6,10 +6,15 @@ team-check:
   image: ubuntu:24.04
   timeout: 30m
   script:
-    - {{ci.setup|lines:4}}
-    - {{cmd.lint|or:true}}
-    - {{cmd.typecheck|or:true}}
-    - {{cmd.test|or:true}}
+    - |
+      set -e
+      {{ci.setup|lines:6}}
+    - |
+      {{cmd.lint|or:echo "WARNING: cmd.lint is not configured in .team/profile.json — this step checks nothing"}}
+    - |
+      {{cmd.typecheck|or:echo "WARNING: cmd.typecheck is not configured in .team/profile.json — this step checks nothing"}}
+    - |
+      {{cmd.test|or:echo "WARNING: cmd.test is not configured in .team/profile.json — this step checks nothing"}}
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "{{base_branch|or:main}}"

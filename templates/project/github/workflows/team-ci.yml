@@ -23,10 +23,14 @@ jobs:
         run: |
           {{ci.setup|lines:10}}
       - name: Lint
-        run: {{cmd.lint|or:echo "::warning::cmd.lint is not configured in .team/profile.json — this step checks nothing"}}
+        run: |
+          {{cmd.lint|or:echo "::warning::cmd.lint is not configured in .team/profile.json — this step checks nothing"}}
       - name: Typecheck
-        run: {{cmd.typecheck|or:echo "::warning::cmd.typecheck is not configured in .team/profile.json — this step checks nothing"}}
+        run: |
+          {{cmd.typecheck|or:echo "::warning::cmd.typecheck is not configured in .team/profile.json — this step checks nothing"}}
       - name: Test
-        run: {{cmd.test|or:echo "::warning::cmd.test is not configured in .team/profile.json — this step checks nothing"}}
+        run: |
+          {{cmd.test|or:echo "::warning::cmd.test is not configured in .team/profile.json — this step checks nothing"}}
       - name: Build
-        run: {{cmd.build|or:echo "::warning::cmd.build is not configured in .team/profile.json — this step checks nothing"}}
+        run: |
+          {{cmd.build|or:echo "::warning::cmd.build is not configured in .team/profile.json — this step checks nothing"}}

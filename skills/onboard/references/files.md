@@ -10,8 +10,8 @@
 | `.claude/settings.json` → `enabledPlugins.<plugin>: false` | `.team/session/router-off.json` (written by step 6) | Only after the human says yes; an existing `true` wins and becomes manual work |
 | `.claude/settings.local.json` | `<kit>/templates/project/claude/settings.local.json.tmpl` | As above; holds `Read(//<kit>/**)` for this machine only (not committed) |
 | `.claude/rules/*.md` | `<kit>/templates/project/claude/rules/*.tmpl` | Never overwrite an existing file |
-| `.github/workflows/team-ci.yml`, `team-feature.yml` | `<kit>/templates/project/github/workflows/` | Only when `ci.provider` = `github` |
+| `.github/workflows/team-ci.yml`, `team-feature.yml` | `<kit>/templates/project/github/workflows/` | Only when `ci.provider` = `github`; never overwrite an existing file |
 | `.github/PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/team-feature.yml`, `CODEOWNERS` | `<kit>/templates/project/github/` | Never overwrite |
 | `.gitignore` | `<kit>/templates/project/gitignore.tmpl` | Add the missing lines |
 
-`permissions.allow` is built from every non-empty `cmd.*` slot (as `Bash(<command> *)`) plus safe git. `permissions.deny`: pushing to protected branches, force-push, `rm -rf`, `Edit` on the `protected_paths`, `Read(.env*)`. `Read(//<kit>/**)` lives in `settings.local.json` because the kit path differs from machine to machine.
+`permissions.allow` is built from every non-empty `cmd.*` slot (as `Bash(<command> *)`) plus safe git. `permissions.deny`: force-push, `rm -rf`, `Edit` on the `protected_paths`, `Read(.env*)`. `Read(//<kit>/**)` lives in `settings.local.json` because the kit path differs from machine to machine. A push to a protected branch is not in `deny`: the hook reminds, and the GitHub ruleset of `/team:ci protect` blocks.

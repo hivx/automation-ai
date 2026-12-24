@@ -11,6 +11,8 @@ Approved-by:
 | Workflow | Trigger | Steps | Runner |
 |---|---|---|---|
 
+Branch ruleset: <`ruleset <id> active: …` and the undo command, or "none: nothing blocks a merge on red CI">
+
 ## Incident history
 | Date | Run | STD-CI-4 class (code / flaky test / environment / config / dependency) | Log excerpt | Fix | PR |
 |---|---|---|---|---|---|

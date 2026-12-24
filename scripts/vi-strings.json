@@ -6,7 +6,7 @@
   "asbuilt": "Dùng khi feature đã accepted và duyệt G4, cần As-Built, release notes, mục CHANGELOG, cập nhật README/tài liệu người dùng và nội dung PR trước khi phát hành.",
   "audit-kit": "Dùng khi cần kiểm toán chính bộ kit team đang chạy trong dự án: hook có thể bị lách, quyền quá rộng, chỉ dẫn mâu thuẫn, tên lệch, skill không dùng, agent chạm trần lượt.",
   "build": "Dùng khi việc ở làn đội (cỡ L, playbook ngoài làn trực tiếp, hoặc việc cũ chưa ghi làn) đã có plan được duyệt hoặc là một task sửa: dev viết test và code, reviewer chấm, rồi gộp các task vào nhánh feature.",
-  "ci": "Dùng khi pipeline CI đỏ, khi dự án cần dựng CI lần đầu, thêm một bước kiểm, hoặc viết và kiểm script deploy, rollback, smoke.",
+  "ci": "Dùng khi pipeline CI đỏ, khi dự án cần dựng CI lần đầu, thêm một bước kiểm, chặn merge khi CI đỏ, hoặc viết và kiểm script deploy, rollback, smoke.",
   "clean": "Dùng khi cần dọn dẹp không đổi hành vi đúng một loại nợ: code chết, đặt tên, cấu trúc, phụ thuộc thừa, test mồ côi, đơn giản hóa, ngừng dùng API cũ, hoặc bổ sung log/metric.",
   "commit": "Dùng khi dev hoặc maintainer đã có thay đổi xanh và cần commit đúng chuẩn của đội.",
   "design": "Dùng khi việc cỡ L, hoặc playbook data-migration, integration, refactor, cần thiết kế chi tiết (dữ liệu, API, luồng, quyền, migration, touchpoints, test plan) trước khi lập kế hoạch, hoặc khi build dừng vì xung đột thiết kế.",
