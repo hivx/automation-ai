@@ -47,6 +47,7 @@ It scans in 4 tiers; a later tier runs only when the earlier one could not answe
 | Original requirements and acceptance | [`docs/requirements/ban-hieu-yeu-cau.md`](requirements/ban-hieu-yeu-cau.md), raw inputs before amendments ([understanding document v1](requirements/raw/automation-ai_ban-hieu-yeu-cau.md), [prompt chain P0–P6](requirements/raw/automation-ai_prompts.md), [video summary: Claude Code with an Obsidian vault as memory](requirements/raw/claude-code-obsidian-video-summary.md)), [`docs/acceptance/acceptance-2026-11-10.md`](acceptance/acceptance-2026-11-10.md) ([traceability matrix](acceptance/traceability-2026-11-10.md), [requirements register](acceptance/requirements-register.md), [measured quality](acceptance/measured-quality.md), [SPEC vs requirements](acceptance/spec-vs-requirements.md)); these files stay in Vietnamese as historical records |
 | Reference kits, comparison | [`docs/research/reference-kits.md`](research/reference-kits.md) |
 | agent-skills, round 3 (findings, proposal) | [`docs/research/agent-skills-round3.md`](research/agent-skills-round3.md) |
+| ai-memory: memory lessons (findings, proposal) | [`docs/research/ai-memory-lessons.md`](research/ai-memory-lessons.md) |
 | Credits | [`docs/credits.md`](credits.md) |
 | Start in 5 minutes | [`docs/guides/5-minute-start.md`](guides/5-minute-start.md) |
 | Want X, type Y | [`docs/guides/want-x-type-y.md`](guides/want-x-type-y.md) |
