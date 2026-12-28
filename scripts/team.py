@@ -430,7 +430,8 @@ def wave(root, cfg, rows):
             continue
         busy |= files
         used[role] = used.get(role, 0) + 1
-        picked.append(dict(id=r["id"], skill=skill, role=role, args=(r["id"] + m.group(3)).strip(), command=m.group(0).strip()))
+        picked.append(dict(id=r["id"], skill=skill, role=role, args=(r["id"] + m.group(3)).strip(), command=m.group(0).strip(),
+                           files=sorted(files)))
     builds = [d for d in picked if d["role"] == "tech-lead" and d["skill"] == "build"]
     for d in builds:  # dev and reviewer headcount is team-wide: split what the direct items leave between the builds
         d["devs"] = max(1, (hc.get("dev", 1) - used.get("dev", 0)) // len(builds))

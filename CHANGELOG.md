@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 CI templates that render correctly, and branch rules the server enforces (owner request 2026-12-24, K-120..K-123).
 
 ### Added
+- `team.py wave --json` names the `files` of each dispatched item, for `team-runner` (Agent SDK, separate repo `automation-ai-runner`): every ready item in its own session, no LLM dispatching (ADJ-47, `docs/08-channels.md`).
 - `/team:ci protect` and `scripts/protect-branch.sh`: a GitHub ruleset on the base branch (required checks, pull request, no force-push, no deletion, admins included). It prints the plan by default, switches on only after the human's yes, refuses while a required check has never run on the branch, and never edits an existing ruleset.
 - Tests `test_ci_templates.py` (every CI template with every profile) and `test_protect_branch.sh`.
 
